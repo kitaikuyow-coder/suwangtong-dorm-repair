@@ -1,0 +1,18 @@
+[
+  { "from": "RT-EXIT-01", "to": "FW-EXIT-01", "bandwidth": "2Gbps", "type": "fiber" },
+  { "from": "FW-EXIT-01", "to": "CORE-SW-01", "bandwidth": "10Gbps", "type": "fiber" },
+  { "from": "FW-EXIT-01", "to": "CORE-SW-02", "bandwidth": "10Gbps", "type": "fiber" },
+  { "from": "CORE-SW-01", "to": "CORE-SW-02", "bandwidth": "2×40Gbps（堆叠）", "type": "stack" },
+  { "from": "CORE-SW-01", "to": "AGG-A", "bandwidth": "10Gbps", "type": "fiber" },
+  { "from": "CORE-SW-02", "to": "AGG-A", "bandwidth": "10Gbps（冗余）", "type": "fiber" },
+  { "from": "CORE-SW-01", "to": "AGG-B", "bandwidth": "10Gbps（冗余）", "type": "fiber" },
+  { "from": "CORE-SW-02", "to": "AGG-B", "bandwidth": "10Gbps", "type": "fiber" },
+  { "from": "CORE-SW-01", "to": "AC-01", "bandwidth": "10Gbps", "type": "fiber" },
+  { "from": "CORE-SW-02", "to": "AUTH-SRV", "bandwidth": "10Gbps", "type": "fiber" },
+  { "from": "AGG-A", "to": "SW-D1", "bandwidth": "10Gbps上联", "type": "fiber" },
+  { "from": "AGG-A", "to": "SW-D2", "bandwidth": "10Gbps上联", "type": "fiber" },
+  { "from": "AGG-A", "to": "SW-D3", "bandwidth": "10Gbps上联", "type": "fiber" },
+  { "from": "AGG-B", "to": "SW-D4", "bandwidth": "10Gbps上联", "type": "fiber" },
+  { "from": "AGG-B", "to": "SW-D5", "bandwidth": "10Gbps上联", "type": "fiber" },
+  { "from": "AGG-B", "to": "SW-D6", "bandwidth": "10Gbps上联", "type": "fiber" }
+]

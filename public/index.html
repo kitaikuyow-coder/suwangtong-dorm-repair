@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>宿网通 · 校园宿舍网络故障报修工单系统</title>
+  <meta name="description" content="宿舍WiFi、网线故障在线报修，工单流转、网管处理、回访评价全程可溯。">
+  <link rel="icon" href="/assets/img/site/favicon.ico">
+  <link rel="apple-touch-icon" href="/assets/img/site/favicon-64.png">
+  <link rel="stylesheet" href="/assets/css/main.css?v=1.3.1-navb">
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== 顶栏 ===================== -->
+  <header class="site-header">
+    <a class="brand" href="#home" @click.prevent="go('home')">
+      <img class="brand-seal" src="/assets/img/site/badge.png" alt="校徽">
+      <span class="brand-text"><b>宿网通</b><span>校园宿舍网络报修平台</span></span>
+    </a>
+    <nav class="main-nav">
+      <span class="nav-grp">
+        <a v-for="n in navItems.slice(0,3)" :key="n.id" :href="'#'+n.id" :class="{on: activeNav===n.id}" @click.prevent="go(n.id)">{{ n.label }}</a>
+      </span>
+      <span class="nav-grp">
+        <a v-for="n in navItems.slice(3)" :key="n.id" :href="'#'+n.id" :class="{on: activeNav===n.id}" @click.prevent="go(n.id)">{{ n.label }}</a>
+      </span>
+    </nav>
+    <div class="header-right">
+      <a class="admin-link" href="/admin.html">后台管理</a>
+      <button class="ai-entry" @click="toggleAi"><span class="dot"></span>报修助手 · 小宿</button>
+    </div>
+    <div class="scroll-progress" :style="{width: scrollProgress + '%'}"></div>
+  </header>
+
+  <!-- ===================== Hero ===================== -->
+  <section class="hero" id="home">
+    <canvas id="netCanvas"></canvas>
+    <div class="hero-inner">
+      <div class="hero-eyebrow">
+        <span>江苏省张家港中等专业学校 · 网络中心</span>
+        <span>Dormitory Network Ticket System / V1.3</span>
+      </div>
+      <h1 class="hero-title">
+        <span class="ln">宿舍网络故障</span>
+        <span class="ln ln-2"><span class="hd-ind">一键</span><em>报修</em></span>
+      </h1>
+      <div class="hero-sub">全程可溯 · 修没修好你说了算</div>
+      <p class="hero-lead">学生口头报修、群里喊一声，故障就此消失在聊天记录里——没有工单，没有流转，没有留痕。<strong>修没修好，谁也说不清。</strong>本平台把每一次上报变成一张可追溯的工单：提交、派单、上门、解决、回访，五个环节全程记录时间与操作人。</p>
+      <div class="hero-actions">
+        <button class="btn" @click="go('report')">立即报修</button>
+        <button class="btn btn-ghost" @click="go('mytickets')">查询我的工单</button>
+      </div>
+      <div class="hero-side">
+        <div class="sla-chips">
+          <span class="sla-chip">响应 <b>{{ summary.sla.response || '2小时内' }}</b></span>
+          <span class="sla-chip">解决 <b>{{ summary.sla.resolve || '24小时内' }}</b></span>
+          <span class="sla-chip">回访 <b>{{ summary.sla.followup || '48小时内' }}</b></span>
+        </div>
+        <div class="hero-live">
+          <div class="hl-head">
+            <span class="hl-dot"></span>楼栋网络 · 实时
+            <span class="hl-meta">5s</span>
+          </div>
+          <div class="hl-grid">
+            <div class="hl-item" v-for="b in buildings" :key="b.id" :class="b.status">
+              <span class="hl-id">{{ b.id }}</span>
+              <span class="hl-bar"></span>
+              <span class="hl-val">{{ b.live ? b.live.online : b.online }}<i>%</i></span>
+            </div>
+          </div>
+          <div class="hl-foot">
+            <span><i class="lg normal"></i>正常 {{ bldCount.normal }}</span>
+            <span><i class="lg warning"></i>告警 {{ bldCount.warning }}</span>
+            <span><i class="lg fault"></i>故障 {{ bldCount.fault }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="hstat"><div class="num">{{ heroStats.total }}</div><div class="lab">累计工单</div></div>
+        <div class="hstat"><div class="num">{{ heroStats.open }}</div><div class="lab">在办工单</div></div>
+        <div class="hstat"><div class="num">{{ heroStats.resolvedRate }}<small>%</small></div><div class="lab">解决率</div></div>
+        <div class="hstat"><div class="num">{{ heroStats.satisfaction }}<small>分</small></div><div class="lab">回访满意度</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 报修流程 ===================== -->
+  <section class="block" id="flow">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="sec-eyebrow">Workflow</div>
+        <h2 class="sec-title">五步闭环，修好为止</h2>
+        <p class="sec-desc">从提交到回访，工单状态实时流转，杜绝「报了没人管、修了没记录」。</p>
+      </div>
+      <div class="flow-grid reveal">
+        <div class="flow-step"><div class="idx" style="background:linear-gradient(135deg,#D97706,#F59E0B)">1</div><h4>在线提交</h4><p>填写楼栋房间与故障描述，秒级生成工单号。</p><span class="arrow">→</span></div>
+        <div class="flow-step"><div class="idx" style="background:linear-gradient(135deg,#1E6FE0,#3B82F6)">2</div><h4>中心派单</h4><p>网络中心按故障类型指派专业网管。</p><span class="arrow">→</span></div>
+        <div class="flow-step"><div class="idx" style="background:linear-gradient(135deg,#0EA5E9,#22D3EE)">3</div><h4>上门处理</h4><p>网管排查维修，进展实时写入时间线。</p><span class="arrow">→</span></div>
+        <div class="flow-step"><div class="idx" style="background:linear-gradient(135deg,#16A34A,#22C55E)">4</div><h4>标记解决</h4><p>填写解决方案，故障修复并验证。</p><span class="arrow">→</span></div>
+        <div class="flow-step"><div class="idx" style="background:linear-gradient(135deg,#64748B,#94A3B8)">5</div><h4>回访评价</h4><p>学生打分留言，工单关闭归档。</p></div>
+      </div>
+      <div class="fault-chips reveal">
+        <span class="fault-chip" v-for="t in faultTypes" :key="t.key">{{ t.name }}</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 在线报修 ===================== -->
+  <section class="block" id="report" style="background:rgba(30,111,224,.03)">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="sec-eyebrow">Report</div>
+        <h2 class="sec-title">在线报修</h2>
+        <p class="sec-desc">无需登录，填写信息即可提交。手机号用于查询进度，请牢记。整层/整楼故障请勾选「紧急」。</p>
+      </div>
+      <div class="form-card glass reveal">
+        <div class="form-grid">
+          <div class="field"><label>姓名<span class="req">*</span></label><input v-model="report.studentName" placeholder="你的真实姓名" maxlength="20"></div>
+          <div class="field"><label>手机号<span class="req">*</span></label><input v-model="report.phone" placeholder="11位手机号，用于查询工单" maxlength="11"></div>
+          <div class="field"><label>班级</label><input v-model="report.className" placeholder="如 计算机223班（选填）" maxlength="30"></div>
+          <div class="field"><label>宿舍楼栋<span class="req">*</span></label>
+            <select v-model="report.buildingId"><option value="" disabled>请选择楼栋</option><option v-for="b in buildings" :key="b.id" :value="b.id">{{ b.name }}（{{ b.gender }}生）</option></select>
+          </div>
+          <div class="field"><label>房间号<span class="req">*</span></label><input v-model="report.room" placeholder="如 305" maxlength="10"></div>
+          <div class="field"><label>故障类型<span class="req">*</span></label>
+            <select v-model="report.faultType"><option value="" disabled>请选择类型</option><option v-for="t in faultTypes" :key="t.key" :value="t.key">{{ t.name }}</option></select>
+          </div>
+          <div class="field full"><label>故障标题<span class="req">*</span></label><input v-model="report.title" placeholder="一句话概括，如「宿舍WiFi频繁掉线」" maxlength="60"></div>
+          <div class="field full"><label>故障描述<span class="req">*</span></label><textarea v-model="report.desc" placeholder="详细描述现象、开始时间、影响范围，以及已做过的自查（越详细修得越快）" maxlength="500"></textarea><span class="hint">{{ report.desc.length }}/500 · 建议先看看「自助排查指南」，九成问题可自行解决</span></div>
+          <div class="field full"><label class="check-row"><input type="checkbox" v-model="report.priority" true-value="urgent" false-value="normal"> 紧急故障（整层/整楼断网，优先派单抢修）</label></div>
+        </div>
+        <div class="form-foot">
+          <button class="btn" :disabled="submitting" @click="submitReport">{{ submitting ? '提交中…' : '提交工单' }}</button>
+          <button class="btn btn-ghost btn-sm" @click="resetReport">重置</button>
+          <span class="form-note">提交即代表同意《校园文明上网倡议书》，信息仅用于维修联络。</span>
+        </div>
+        <div class="report-done" v-if="reportDone">
+          <span class="ok-ico">✓</span>
+          <div>工单提交成功！工单号 <b>{{ reportDone.no }}</b><br><span style="font-size:12.5px;color:var(--ink-50)">请牢记工单号与手机号，可在「我的工单」跟踪进度。</span></div>
+          <button class="btn btn-sm" @click="goMineAfterReport">去查询进度</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 我的工单 ===================== -->
+  <section class="block" id="mytickets">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="sec-eyebrow">My Tickets</div>
+        <h2 class="sec-title">我的工单</h2>
+        <p class="sec-desc">输入提交时使用的手机号，查看工单状态与完整流转时间线；「已解决」的工单可打分回访。</p>
+      </div>
+      <div class="query-bar reveal">
+        <input v-model="queryPhone" placeholder="输入11位手机号" maxlength="11" @keyup.enter="loadMine">
+        <button class="btn btn-sm" :disabled="myLoading" @click="loadMine">{{ myLoading ? '查询中…' : '查询工单' }}</button>
+        <span class="demo-hint">演示号码 <code @click="useDemoPhone">13812345678</code>（点击填入）</span>
+      </div>
+      <div class="ticket-list reveal" v-if="myList.length">
+        <div class="ticket-card" v-for="t in myList" :key="t.id">
+          <div class="tc-head" @click="toggleExpand(t.id)">
+            <span class="tc-no">{{ t.no }}</span>
+            <span class="tc-title">{{ t.title }}</span>
+            <span class="pri-urgent" v-if="t.priority==='urgent'">紧急</span>
+            <span class="st" :class="statusClass(t.status)">{{ statusName(t.status) }}</span>
+            <span class="tc-meta">{{ t.building }} {{ t.room }} · {{ fmtTime(t.createdAt) }}</span>
+          </div>
+          <div class="tc-body" v-if="expandedId===t.id">
+            <p class="tc-desc">{{ t.desc }}</p>
+            <div class="tc-meta">故障类型：{{ faultName(t.faultType) }} ｜ 提交人：{{ t.studentName }} ｜ 维修网管：{{ t.assignee || '待指派' }}</div>
+            <div class="timeline">
+              <div class="tl-item" v-for="(lg,i) in t.logs" :key="i">
+                <div class="tl-act">{{ lg.action }}<span>{{ lg.actor }}</span></div>
+                <div class="tl-note" v-if="lg.note">{{ lg.note }}</div>
+                <div class="tl-ts">{{ fmtTime(lg.ts) }}</div>
+              </div>
+            </div>
+            <div class="tc-resolution" v-if="t.resolution"><b>解决方案：</b>{{ t.resolution }}</div>
+            <div v-if="t.followUps && t.followUps.length">
+              <div class="fu-record" v-for="(f,i) in t.followUps" :key="i">
+                <span class="fu-stars">{{ '★'.repeat(f.rating) }}{{ '☆'.repeat(5-f.rating) }}</span>
+                {{ f.by }}（{{ f.channel==='student'?'学生回访':'管理员回访' }}）：{{ f.comment || '无留言' }}
+                <span class="tl-ts">{{ fmtTime(f.ts) }}</span>
+              </div>
+            </div>
+            <div class="followup-box" v-if="t.status==='resolved'">
+              <h5>维修已完成，请评价回访</h5>
+              <div class="stars"><button v-for="n in 5" :key="n" :class="{on: rating.stars>=n}" @click="setStars(n)">★</button></div>
+              <textarea v-model="rating.comment" placeholder="说说维修效果与服务体验（选填）" maxlength="200"></textarea>
+              <button class="btn btn-green btn-sm" :disabled="followupBusy" @click="submitFollowup(t)">{{ followupBusy ? '提交中…' : '提交评价' }}</button>
+            </div>
+            <div class="fu-done" v-if="t.status==='closed'">✓ 工单已回访关闭，感谢你的评价</div>
+          </div>
+        </div>
+      </div>
+      <div class="empty-tip reveal" v-else-if="mySearched">未查到该手机号的工单。请核对号码，或先去「在线报修」提交。</div>
+    </div>
+  </section>
+
+  <!-- ===================== 宿舍网络状态 ===================== -->
+  <section class="block" id="map" style="background:rgba(30,111,224,.03)">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="sec-eyebrow">Network Status</div>
+        <h2 class="sec-title">宿舍网络状态图</h2>
+        <p class="sec-desc">6 栋宿舍楼实时网络指标（每 5 秒刷新）。点击楼栋查看详情，发现问题可一键报修。</p>
+      </div>
+      <div class="map-layout reveal">
+        <div class="map-panel glass">
+          <svg class="campus-svg" viewBox="0 0 1000 620" xmlns="http://www.w3.org/2000/svg">
+            <path class="map-road" d="M40 300 H770" />
+            <path class="map-road-flow" d="M40 300 H770" />
+            <path class="map-road" d="M770 150 V470" />
+            <path class="map-road-flow" d="M770 150 V470" />
+            <circle class="map-tree" cx="55" cy="55" r="16" />
+            <circle class="map-tree" cx="740" cy="55" r="13" />
+            <circle class="map-tree" cx="55" cy="560" r="15" />
+            <circle class="map-tree" cx="740" cy="565" r="14" />
+            <circle class="map-tree" cx="480" cy="565" r="12" />
+            <g v-for="b in mapBuildings" :key="b.id" class="bld" :class="[b.status, (selBuilding && selBuilding.id===b.id) ? 'sel' : '']" @click="selectBuilding(b)">
+              <rect class="bld-body" :x="b.x" :y="b.y" :width="b.w" :height="b.h" rx="10" />
+              <rect class="bld-roof" :x="b.x" :y="b.y" :width="b.w" height="10" rx="5" />
+              <circle class="bld-dot" :class="b.status" :cx="b.x+b.w-16" :cy="b.y+28" r="6" />
+              <text class="bld-name" :x="b.x+16" :y="b.y+44">{{ b.name }}</text>
+              <text class="bld-sub" :x="b.x+16" :y="b.y+64">{{ b.gender }}生 · {{ b.floors }}层 · {{ b.rooms }}间</text>
+              <text class="bld-online" :x="b.x+16" :y="b.y+94">在线 {{ b.live ? b.live.online : b.online }}%</text>
+            </g>
+            <g class="center-node bld" @click="selectCenter">
+              <rect class="bld-body" x="800" y="230" width="150" height="140" rx="10" />
+              <text class="bld-name" x="818" y="282">网络中心</text>
+              <text class="bld-sub" x="818" y="304">图文信息楼3楼</text>
+              <text class="bld-sub" x="818" y="324">核心机房 · 全校枢纽</text>
+            </g>
+          </svg>
+          <div class="map-legend">
+            <span><i style="background:var(--green)"></i>运行正常</span>
+            <span><i style="background:var(--amber)"></i>部分告警</span>
+            <span><i style="background:var(--red)"></i>故障抢修</span>
+            <span style="margin-left:auto;color:var(--ink-50)">1-3号楼男生区 · 4-6号楼女生区</span>
+          </div>
+        </div>
+        <div class="map-side glass" v-if="selBuilding">
+          <h4>{{ selBuilding.name }}</h4>
+          <div class="ms-sub" v-if="selBuilding.id!=='CENTER'">{{ selBuilding.gender }}生宿舍 · {{ selBuilding.floors }}层 · {{ selBuilding.rooms }}间</div>
+          <div class="ms-sub" v-else>全校宿舍网络核心枢纽</div>
+          <div class="ms-metrics">
+            <div class="ms-metric"><b>{{ liveVal('online') }}%</b><span>在线率</span></div>
+            <div class="ms-metric"><b>{{ liveVal('latency') }}</b><span>时延ms</span></div>
+            <div class="ms-metric"><b>{{ liveVal('loss') }}%</b><span>丢包率</span></div>
+          </div>
+          <div class="ms-row" v-if="selBuilding.id!=='CENTER'"><span>面板AP</span><b>{{ selBuilding.apCount }} 个</b></div>
+          <div class="ms-row" v-if="selBuilding.id!=='CENTER'"><span>楼层交换机</span><b>{{ selBuilding.switchCount }} 台</b></div>
+          <div class="ms-row"><span>运行状态</span><span class="st" :class="bldStatusClass(selBuilding.status)">{{ bldStatusName(selBuilding.status) }}</span></div>
+          <div class="ms-note">{{ selBuilding.note }}</div>
+          <button class="btn btn-sm" v-if="selBuilding.id!=='CENTER'" @click="oneClickReport">一键报修此楼</button>
+        </div>
+        <div class="map-side glass" v-else>
+          <h4>点击楼栋查看详情</h4>
+          <div class="ms-sub">左侧状态图展示全校 6 栋宿舍楼与网络中心的实时网络健康度。</div>
+          <div class="ms-note" style="background:rgba(30,111,224,.06)">绿色=正常，黄色=告警，红色=故障。发现你所在楼栋异常？点击楼栋即可一键报修。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 自助排查指南 ===================== -->
+  <section class="block" id="guides">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="sec-eyebrow">Self-help</div>
+        <h2 class="sec-title">自助排查指南 <span style="font-size:14px;color:var(--ink-50);font-family:var(--sans)">· 已有 {{ learningCount }} 人次学习</span></h2>
+        <p class="sec-desc">报修前先自查，九成问题不用等网管。每课附自测题，答对即打卡。</p>
+      </div>
+      <div class="guide-grid reveal">
+        <div class="guide-card" v-for="g in guideList" :key="g.id" @click="openGuide(g.id)">
+          <span class="gc-bar" :style="{background:g.color}"></span>
+          <span class="gc-badge" :style="{background:g.color}">{{ g.tag }}</span>
+          <h4>{{ g.title }}</h4>
+          <p>{{ g.summary }}</p>
+          <div class="gc-foot"><span>约 {{ g.minutes }} 分钟 · {{ g.quizCount }} 题</span><span class="gc-done" v-if="isGuideDone(g.id)">✓ 已学完</span><span v-else>{{ g.done }} 人打卡</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 故障诊断演示 ===================== -->
+  <section class="block" id="diagnose" style="background:rgba(30,111,224,.03)">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="sec-eyebrow">Diagnosis</div>
+        <h2 class="sec-title">故障诊断演示</h2>
+        <p class="sec-desc">还原网管「检测 → 定位 → 处置 → 验证」四阶段排障流程，看懂故障是如何被一步步解决的。</p>
+      </div>
+      <div class="diag-layout reveal">
+        <div class="demo-panel glass">
+          <div class="demo-types">
+            <button class="demo-type" v-for="d in diagTypes" :key="d.key" :class="{on: diagType===d.key}" @click="diagType=d.key">{{ d.name }}</button>
+          </div>
+          <div class="field" style="margin-bottom:14px"><input v-model="diagSymptom" placeholder="补充症状描述（选填），如「晚上掉线频繁」" maxlength="120"></div>
+          <button class="btn btn-sm" :disabled="diagRunning" @click="runDiagnose" style="margin-bottom:16px">{{ diagRunning ? '诊断中…' : '开始诊断' }}</button>
+          <div class="console">
+            <template v-for="(c,i) in diagConsole" :key="i">
+              <div class="c-phase" v-if="c.kind==='phase'">{{ c.text }}</div>
+              <div class="c-line" v-else><span class="c-tag" :class="c.tag">{{ tagText(c.tag) }}</span><span>{{ c.text }}</span></div>
+            </template>
+            <div class="c-line" v-if="diagRunning"><span class="c-tag info">…</span><span>正在诊断</span></div>
+            <div v-if="!diagResult && !diagRunning" style="color:#5C7893">选择故障类型，点击「开始诊断」。</div>
+          </div>
+          <div class="diag-result" v-if="diagResult && !diagRunning">
+            <h5>✓ 诊断完成 · 故障已定位并验证</h5>
+            <p><b>根因：</b>{{ diagResult.result.cause }}</p>
+            <p><b>处置：</b>{{ diagResult.result.fix }}</p>
+          </div>
+        </div>
+        <div class="sec-panel glass">
+          <h4>平台安全防护</h4>
+          <table class="rules-tbl">
+            <thead><tr><th>规则</th><th>名称</th><th>等级</th></tr></thead>
+            <tbody><tr v-for="r in wafRules" :key="r.id"><td class="rid">{{ r.id }}</td><td>{{ r.name }}</td><td><span class="sev" :class="sevClass(r.severity)">{{ r.severity }}</span></td></tr></tbody>
+          </table>
+          <h4 style="font-size:14px">实时安全事件</h4>
+          <div class="ev-list">
+            <div class="ev-row" v-for="e in secEvents" :key="e.id">
+              <span class="sev" :class="sevClass(e.severity)">{{ e.severity }}</span>
+              <div class="ev-main"><div class="ev-rule">{{ e.ruleName }}</div><div class="ev-sub">{{ e.target }} · {{ e.action }}</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 网络公告 ===================== -->
+  <section class="block" id="announcements">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="sec-eyebrow">Notice</div>
+        <h2 class="sec-title">网络公告</h2>
+        <p class="sec-desc">维护通知、系统升级与用网规范，第一时间知晓。</p>
+      </div>
+      <div class="ann-list reveal">
+        <div class="ann-card" v-for="a in annList" :key="a.id" @click="openAnn(a)">
+          <span class="ann-level" :class="a.level">{{ a.level==='important'?'重要':'通知' }}</span>
+          <div class="ann-main"><h4>{{ a.title }}</h4><p>{{ a.body }}</p><div class="ann-meta">{{ a.publisher }} · {{ a.ts }}</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 文明上网倡议 ===================== -->
+  <section class="block" id="pledge" style="background:rgba(30,111,224,.03)">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="sec-eyebrow">Pledge</div>
+        <h2 class="sec-title">校园文明上网倡议</h2>
+        <p class="sec-desc">网络空间是共同的精神家园，争做校园好网民。</p>
+      </div>
+      <div class="pledge-grid reveal">
+        <div class="pledge-card glass">
+          <h4>五条倡议</h4>
+          <div class="pledge-items">
+            <div class="pledge-item"><span class="pi-ico">理</span><span><b>理性发言</b>：不造谣、不信谣、不传谣，转发前核实来源与证据。</span></div>
+            <div class="pledge-item"><span class="pi-ico">尊</span><span><b>尊重他人</b>：拒绝网络暴力与人身攻击，友善交流。</span></div>
+            <div class="pledge-item"><span class="pi-ico">隐</span><span><b>保护隐私</b>：不泄露自己与他人的个人信息、账号密码。</span></div>
+            <div class="pledge-item"><span class="pi-ico">善</span><span><b>善用资源</b>：不私接路由、不共享账号、不破解认证，维护公共网络。</span></div>
+            <div class="pledge-item"><span class="pi-ico">文</span><span><b>文明互动</b>：遵守《网络安全法》，遇到违法信息及时举报。</span></div>
+          </div>
+          <div class="stamp" :class="{show: pledge.stampShow}">已签署<br>宿网通</div>
+        </div>
+        <div class="pledge-side glass">
+          <div class="pledge-count">{{ pledge.count }}<small>人次已签署</small></div>
+          <div class="sign-chips"><span class="sign-chip" v-for="s in pledge.list" :key="s.id">{{ s.name }} · {{ s.grade }}</span></div>
+          <div class="field" style="margin-bottom:12px"><input v-model="pledge.name" placeholder="你的姓名" maxlength="20"></div>
+          <div class="field" style="margin-bottom:14px"><input v-model="pledge.grade" placeholder="班级，如 计算机223班" maxlength="30"></div>
+          <button class="btn" :disabled="pledgeBusy" @click="signPledge">{{ pledgeBusy ? '签署中…' : '一键签署倡议' }}</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 页脚 ===================== -->
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <img class="footer-badge" src="/assets/img/site/badge.png" alt="校徽">
+        <div>
+          <b>宿网通 · 校园宿舍网络故障报修工单系统</b>
+          <p>江苏省张家港中等专业学校（江苏联合职业技术学院张家港分院）</p>
+          <p>{{ summary.facts.center }}</p>
+          <p style="color:#5EC8F8">{{ summary.facts.idea }}</p>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h5>服务渠道</h5>
+        <p>热线：{{ summary.facts.hotline }}</p>
+        <p>{{ summary.facts.duty }}</p>
+        <p>{{ summary.facts.wifi }}</p>
+      </div>
+      <div class="footer-col">
+        <h5>快速入口</h5>
+        <a href="#report" @click.prevent="go('report')">在线报修</a>
+        <a href="#mytickets" @click.prevent="go('mytickets')">我的工单</a>
+        <a href="/admin.html">后台管理</a>
+        <a href="/noc.html">工单态势大屏</a>
+      </div>
+    </div>
+    <div class="footer-bottom">校训：{{ summary.facts.motto }} ｜ 信息工程系 · 网络中心 共建 ｜ 毕业设计演示系统 · 数据为本地模拟</div>
+  </footer>
+
+  <!-- ===================== AI 助手 ===================== -->
+  <div class="ai-panel" v-if="ai.open">
+    <div class="ai-head"><b>报修助手 · 小宿</b><span>工单查询 / 故障解答</span><button class="ai-close" @click="toggleAi">×</button></div>
+    <div class="ai-body" ref="aiBodyEl">
+      <div class="msg" :class="m.role" v-for="(m,i) in ai.msgs" :key="i">
+        {{ m.text }}<span class="typing" v-if="m.typing"><i></i><i></i><i></i></span>
+        <div class="ai-links" v-if="m.links && m.links.length"><a v-for="(l,li) in m.links" :key="li" href="javascript:;">▸ {{ l.label }}：{{ l.text }}</a></div>
+      </div>
+    </div>
+    <div class="ai-chips"><button v-for="c in aiChips" :key="c" @click="aiAsk(c)">{{ c }}</button></div>
+    <div class="ai-input"><input v-model="ai.input" placeholder="输入手机号查工单，或描述故障…" @keyup.enter="aiAsk(ai.input)" maxlength="100"><button @click="aiAsk(ai.input)">发送</button></div>
+  </div>
+
+  <!-- ===================== 指南弹窗 ===================== -->
+  <div class="overlay" v-if="guide.open" @click.self="closeGuide">
+    <div class="modal">
+      <button class="modal-close" @click="closeGuide">×</button>
+      <span class="gc-badge" :style="{background:guide.data.color}">{{ guide.data.tag }}</span>
+      <h3>{{ guide.data.title }}</h3>
+      <div class="m-meta">约 {{ guide.data.minutes }} 分钟 · {{ (guide.data.quiz||[]).length }} 道自测题</div>
+      <div class="m-body"><p v-for="(p,i) in guide.data.paragraphs" :key="i">{{ p }}</p></div>
+      <div class="quiz">
+        <h5>学完自测</h5>
+        <div class="q-item" v-for="(q,qi) in guide.data.quiz" :key="qi">
+          <div class="q-q">{{ qi+1 }}. {{ q.q }}</div>
+          <button class="q-opt" v-for="(opt,oi) in q.options" :key="oi" :class="optClass(qi,oi,q)" @click="chooseAnswer(qi,oi)">{{ opt }}</button>
+          <div class="q-explain" v-if="guide.answers[qi]!==undefined">{{ q.explain }}</div>
+        </div>
+        <div class="quiz-pass" v-if="quizPassed">🎉 全部答对，已完成学习打卡！</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== 公告弹窗 ===================== -->
+  <div class="overlay" v-if="annModal.open" @click.self="annModal.open=false">
+    <div class="modal">
+      <button class="modal-close" @click="annModal.open=false">×</button>
+      <span class="ann-level" :class="annModal.data.level">{{ annModal.data.level==='important'?'重要':'通知' }}</span>
+      <h3 style="margin-top:12px">{{ annModal.data.title }}</h3>
+      <div class="m-meta">{{ annModal.data.publisher }} · {{ annModal.data.ts }}</div>
+      <div class="m-body"><p>{{ annModal.data.body }}</p></div>
+    </div>
+  </div>
+
+  <!-- ===================== Toast ===================== -->
+  <div class="toast" :class="[toastType, toastShow?'show':'']">{{ toastMsg }}</div>
+
+</div>
+
+<script src="/assets/vendor/vue.global.prod.js?v=1.3.1-navb"></script>
+<script src="/assets/js/portal.js?v=1.3.1-navb"></script>
+</body>
+</html>

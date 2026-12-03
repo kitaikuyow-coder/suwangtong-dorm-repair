@@ -1,0 +1,4 @@
+[
+  { "id": 1, "username": "admin", "name": "网络中心管理员", "plainPassword": "admin123", "role": "admin" },
+  { "id": 2, "username": "duty", "name": "值班网管", "plainPassword": "duty2026", "role": "editor" }
+]

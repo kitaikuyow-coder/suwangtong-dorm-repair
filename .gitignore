@@ -1,0 +1,28 @@
+﻿# Dependencies
+node_modules/
+
+# Runtime local data & logs
+data/db.json
+*.log
+
+# Local backups & archives
+backups/
+*.zip
+*.rar
+*.7z
+
+# Local screenshots & OS temp files
+_shots/
+.DS_Store
+Thumbs.db
+
+# Internal scratch / handoff notes
+README-AI.txt
+当前主线-必读.md
+交接文档/
+正式上交材料-已按老师评语修订/
+github-repo/
+
+# Local sensitive overrides
+server/config/db.config.local.json
+.env

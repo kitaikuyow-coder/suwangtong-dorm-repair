@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>宿网通 · 报修工单后台</title>
+  <link rel="icon" href="/assets/img/site/favicon.ico">
+  <link rel="apple-touch-icon" href="/assets/img/site/favicon-64.png">
+  <link rel="stylesheet" href="/assets/css/main.css?v=1.3.1-navb">
+  <link rel="stylesheet" href="/assets/css/admin.css?v=1.3.1-navb">
+  <script src="/assets/vendor/vue.global.prod.js?v=1.3.1-navb"></script>
+</head>
+<body class="admin-body">
+<div id="app" v-cloak>
+
+  <!-- ═══════════ 登录页 ═══════════ -->
+  <div class="login-stage" v-if="!user">
+    <div class="login-card">
+      <img class="brand-seal" src="/assets/img/site/badge.png" alt="校徽">
+      <h1>宿网通 · 后台</h1>
+      <div class="l-sub">宿舍网络故障报修工单管理中枢</div>
+      <div class="field">
+        <label>用户名</label>
+        <input v-model="loginForm.username" placeholder="请输入管理员账号" @keyup.enter="doLogin">
+      </div>
+      <div class="field">
+        <label>密码</label>
+        <input type="password" v-model="loginForm.password" placeholder="请输入密码" @keyup.enter="doLogin">
+      </div>
+      <div class="login-err">{{ loginErr }}</div>
+      <button class="btn" style="width:100%" :disabled="logging" @click="doLogin">
+        {{ logging ? '登录中…' : '登 录' }}
+      </button>
+      <div class="login-tools">
+        <button @click="fillDemo">一键填充演示账号</button>
+        <a href="/">← 返回门户首页</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ 管理面板 ═══════════ -->
+  <div class="admin-shell" v-else>
+    <aside class="admin-side">
+      <div class="brand">
+        <img class="brand-seal" src="/assets/img/site/badge.png" alt="校徽">
+        <div>
+          <div class="brand-name">宿网通</div>
+          <div class="brand-sub">工单管理中枢</div>
+        </div>
+      </div>
+      <nav>
+        <button v-for="m in menus" :key="m.k" :class="{ on: section === m.k }" @click="switchSection(m.k)">
+          {{ m.label }}
+        </button>
+      </nav>
+      <div class="side-foot">德技双馨 · 行胜于言<br>小故障不出宿舍，大故障不出楼栋<br>v1.0 毕业设计演示</div>
+    </aside>
+
+    <main class="admin-main">
+      <div class="admin-topbar">
+        <h2>{{ menus.find(m => m.k === section).label }}</h2>
+        <div class="tb-right">
+          <span class="who">👤 {{ user.name }}（{{ user.role === 'admin' ? '管理员' : '值班网管' }}）</span>
+          <a class="btn btn-ghost btn-sm" href="/">门户首页</a>
+          <a class="btn btn-ghost btn-sm" href="/noc.html">运维大屏</a>
+          <button class="btn btn-ghost btn-sm" @click="logout">退出登录</button>
+        </div>
+      </div>
+
+      <!-- ── 数据总览 ── -->
+      <template v-if="section === 'overview'">
+        <div class="ov-grid">
+          <div class="ov-card"><div class="ov-num">{{ ov.total }}</div><div class="ov-label">累计工单</div></div>
+          <div class="ov-card"><div class="ov-num" style="color:var(--amber)">{{ ov.open }}</div><div class="ov-label">待处理工单</div></div>
+          <div class="ov-card"><div class="ov-num" style="color:var(--cyan)">{{ ov.todayNew }}</div><div class="ov-label">今日新增</div></div>
+          <div class="ov-card"><div class="ov-num" style="color:var(--green)">{{ ov.resolvedRate }}<small>%</small></div><div class="ov-label">解决率</div></div>
+          <div class="ov-card"><div class="ov-num" style="color:#F59E0B">{{ ov.satisfaction }}<small>分</small></div><div class="ov-label">回访满意度</div></div>
+          <div class="ov-card"><div class="ov-num">{{ ov.avgResponseMin }}<small>min</small></div><div class="ov-label">平均响应</div></div>
+        </div>
+
+        <div class="panel">
+          <h3>工单状态分布</h3>
+          <div class="dist-row" v-for="d in statusDist" :key="d.key">
+            <span class="dl">{{ d.name }}</span>
+            <span class="db"><i :style="{ width: d.pct + '%', background: d.color }"></i></span>
+            <span class="dn">{{ d.count }}</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
+            <h3 style="margin:0">宿舍网络节点健康度（实时模拟，3 秒刷新）</h3>
+            <span style="margin-left:auto" class="mini-note">健康率 <b style="color:var(--green)">{{ health.healthRate }}%</b> · 平均时延 {{ health.avgLatency }}ms · 平均丢包 {{ health.avgLoss }}%</span>
+          </div>
+          <table class="tbl">
+            <thead><tr><th>节点</th><th>类型</th><th>部署位置</th><th>状态</th><th>吞吐量</th><th>利用率</th><th>延迟</th><th>丢包</th></tr></thead>
+            <tbody>
+              <tr v-for="n in health.nodes" :key="n.id">
+                <td><b>{{ n.name }}</b><span class="mini-note" style="display:block">{{ n.id }}</span></td>
+                <td>{{ typeName(n.type) }}</td>
+                <td>{{ n.location }}</td>
+                <td><span class="pill" :class="n.status === 'up' ? 'up' : 'degraded'">{{ n.status === 'up' ? '正常' : '抖动' }}</span></td>
+                <td>{{ n.throughput }} Mbps</td>
+                <td>
+                  <div style="width:110px;height:8px;background:rgba(15,36,56,.08);border-radius:99px;overflow:hidden">
+                    <div :style="{ width: Math.min(100, n.throughput / n.capMbps * 100) + '%', height: '100%', background: n.throughput / n.capMbps > 0.85 ? 'var(--red)' : 'var(--blue)' }"></div>
+                  </div>
+                </td>
+                <td>{{ n.latency }} ms</td>
+                <td>{{ n.loss }}%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel">
+          <h3>最新安全事件</h3>
+          <table class="tbl">
+            <thead><tr><th>时间</th><th>类型</th><th>规则</th><th>等级</th><th>来源</th><th>动作</th></tr></thead>
+            <tbody>
+              <tr v-for="e in ovEvents" :key="e.id">
+                <td>{{ fmtTime(e.ts) }}</td>
+                <td>{{ typeName(e.type) }}</td>
+                <td>{{ e.ruleId }} · {{ e.ruleName }}</td>
+                <td><span class="sev" :class="sevClass(e.severity)">{{ e.severity }}</span></td>
+                <td>{{ e.sourceIp }}</td>
+                <td><span class="pill" :class="e.action === 'blocked' ? 'down' : 'up'">{{ e.action }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+
+      <!-- ── 工单管理 ── -->
+      <template v-if="section === 'tickets'">
+        <div class="panel">
+          <div class="filters">
+            <input v-model.trim="tkFilters.q" placeholder="搜索工单号 / 标题 / 学生 / 房间…" @keyup.enter="loadTickets(1)">
+            <select v-model="tkFilters.status">
+              <option value="">全部状态</option>
+              <option v-for="s in statuses" :key="s.key" :value="s.key">{{ s.name }}</option>
+            </select>
+            <select v-model="tkFilters.buildingId">
+              <option value="">全部楼栋</option>
+              <option v-for="b in buildings" :key="b.id" :value="b.id">{{ b.name }}</option>
+            </select>
+            <select v-model="tkFilters.faultType">
+              <option value="">全部类型</option>
+              <option v-for="f in faultTypes" :key="f.key" :value="f.key">{{ f.name }}</option>
+            </select>
+            <select v-model="tkFilters.priority">
+              <option value="">全部优先级</option>
+              <option value="urgent">紧急</option>
+              <option value="normal">普通</option>
+            </select>
+            <button class="btn btn-sm" @click="loadTickets(1)">查询</button>
+            <button class="btn btn-ghost btn-sm" @click="resetFilters">重置</button>
+          </div>
+          <table class="tbl">
+            <thead><tr><th>工单号</th><th>标题</th><th>楼栋/房间</th><th>类型</th><th>学生</th><th>状态</th><th>优先级</th><th>网管</th><th>提交时间</th><th style="width:80px">操作</th></tr></thead>
+            <tbody>
+              <tr v-for="t in tkList" :key="t.id" class="row-click" @click="openDetail(t.id)">
+                <td class="mini-note" style="font-family:var(--mono);color:var(--blue)">{{ t.no }}</td>
+                <td style="max-width:220px"><b>{{ t.title }}</b></td>
+                <td>{{ t.building }} {{ t.room }}</td>
+                <td>{{ faultName(t.faultType) }}</td>
+                <td>{{ t.studentName }}</td>
+                <td><span class="st" :class="statusClass(t.status)">{{ statusName(t.status) }}</span></td>
+                <td><span v-if="t.priority === 'urgent'" class="pri-urgent">紧急</span><span v-else class="mini-note">普通</span></td>
+                <td>{{ t.assignee || '—' }}</td>
+                <td class="mini-note">{{ fmtTime(t.createdAt) }}</td>
+                <td><button class="op-view" @click.stop="openDetail(t.id)">处理</button></td>
+              </tr>
+              <tr v-if="!tkList.length"><td colspan="10" class="mini-note" style="text-align:center;padding:30px">暂无符合条件的工单</td></tr>
+            </tbody>
+          </table>
+          <div class="pager">
+            <button class="btn btn-ghost btn-sm" :disabled="tkPage <= 1" @click="loadTickets(tkPage - 1)">上一页</button>
+            <span class="pg-info">第 {{ tkPage }} 页 / 共 {{ Math.max(1, Math.ceil(tkTotal / tkPageSize)) }} 页（{{ tkTotal }} 条）</span>
+            <button class="btn btn-ghost btn-sm" :disabled="tkPage >= Math.ceil(tkTotal / tkPageSize)" @click="loadTickets(tkPage + 1)">下一页</button>
+          </div>
+        </div>
+      </template>
+
+      <!-- ── 回访管理 ── -->
+      <template v-if="section === 'followup'">
+        <div class="ov-grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="ov-card"><div class="ov-num" style="color:var(--green)">{{ fuPending.length }}</div><div class="ov-label">待回访工单</div></div>
+          <div class="ov-card"><div class="ov-num" style="color:#F59E0B">{{ ov.satisfaction }}<small>分</small></div><div class="ov-label">平均满意度</div></div>
+          <div class="ov-card"><div class="ov-num">{{ fuRecords.length }}</div><div class="ov-label">累计回访记录</div></div>
+        </div>
+        <div class="panel">
+          <h3>待回访（已解决，等待学生/管理员评价）</h3>
+          <table class="tbl">
+            <thead><tr><th>工单号</th><th>标题</th><th>楼栋/房间</th><th>学生</th><th>电话</th><th>网管</th><th>解决时间</th><th style="width:90px">操作</th></tr></thead>
+            <tbody>
+              <tr v-for="t in fuPending" :key="t.id">
+                <td class="mini-note" style="font-family:var(--mono);color:var(--blue)">{{ t.no }}</td>
+                <td><b>{{ t.title }}</b></td>
+                <td>{{ t.building }} {{ t.room }}</td>
+                <td>{{ t.studentName }}</td>
+                <td class="mini-note">{{ t.phone }}</td>
+                <td>{{ t.assignee || '—' }}</td>
+                <td class="mini-note">{{ fmtTime(t.updatedAt) }}</td>
+                <td><button class="op-view" @click="openDetail(t.id)">回访</button></td>
+              </tr>
+              <tr v-if="!fuPending.length"><td colspan="8" class="mini-note" style="text-align:center;padding:24px">暂无待回访工单</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <h3>回访记录归档</h3>
+          <table class="tbl">
+            <thead><tr><th>时间</th><th>工单号</th><th>回访人</th><th>渠道</th><th>评分</th><th>评价</th></tr></thead>
+            <tbody>
+              <tr v-for="(r, i) in fuRecords" :key="i">
+                <td class="mini-note">{{ fmtTime(r.ts) }}</td>
+                <td class="mini-note" style="font-family:var(--mono)">{{ r.no }}</td>
+                <td>{{ r.by }}</td>
+                <td><span class="pill" :class="r.channel === 'student' ? 'up' : 'degraded'">{{ r.channel === 'student' ? '学生' : '管理员' }}</span></td>
+                <td style="color:#F59E0B">{{ '★'.repeat(r.rating) }}<span class="mini-note">{{ '☆'.repeat(5 - r.rating) }}</span></td>
+                <td class="mini-note" style="max-width:280px">{{ r.comment || '—' }}</td>
+              </tr>
+              <tr v-if="!fuRecords.length"><td colspan="6" class="mini-note" style="text-align:center;padding:24px">暂无回访记录</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+
+      <!-- ── 公告推送 ── -->
+      <template v-if="section === 'announce'">
+        <div class="panel">
+          <h3>发布网络公告（推送到门户与大屏）</h3>
+          <div class="form-grid">
+            <div class="field full">
+              <label>公告标题（必填，4-80 字）</label>
+              <input v-model.trim="annForm.title" maxlength="80" placeholder="例如：关于 5 号楼汇聚交换机检修的通知">
+            </div>
+            <div class="field">
+              <label>级别</label>
+              <select v-model="annForm.level">
+                <option value="normal">普通</option>
+                <option value="important">重要</option>
+              </select>
+            </div>
+            <div class="field" style="justify-content:flex-end">
+              <button class="btn" style="width:100%" :disabled="annPosting" @click="postAnnouncement">
+                {{ annPosting ? '推送中…' : '推送公告' }}
+              </button>
+            </div>
+            <div class="field full">
+              <label>公告内容（10-1000 字）</label>
+              <textarea v-model.trim="annForm.body" maxlength="1000" placeholder="简要说明事项、影响范围与预计恢复时间"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>已发布公告（{{ announcements.length }}）</h3>
+          <table class="tbl">
+            <thead><tr><th>发布时间</th><th>级别</th><th>标题</th><th>内容</th><th>发布人</th><th style="width:80px">操作</th></tr></thead>
+            <tbody>
+              <tr v-for="a in announcements" :key="a.id">
+                <td class="mini-note">{{ a.ts }}</td>
+                <td><span class="pill" :class="a.level === 'important' ? 'down' : 'up'">{{ a.level === 'important' ? '重要' : '普通' }}</span></td>
+                <td style="max-width:240px"><b>{{ a.title }}</b></td>
+                <td style="max-width:320px" class="mini-note">{{ a.body }}</td>
+                <td>{{ a.publisher }}</td>
+                <td><button class="op-del" @click="delAnnouncement(a)">撤回</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+
+      <!-- ── 审计日志 ── -->
+      <template v-if="section === 'audit'">
+        <div class="panel">
+          <div class="filters">
+            <input v-model.trim="auditQ" placeholder="路径 / 方法关键字…" @keyup.enter="loadAudit(1)">
+            <select v-model="auditUser">
+              <option value="">全部用户</option>
+              <option value="admin">admin</option>
+              <option value="duty">duty</option>
+              <option value="guest">guest</option>
+            </select>
+            <button class="btn btn-sm" @click="loadAudit(1)">查询</button>
+            <button class="btn btn-green btn-sm" style="margin-left:auto" @click="exportAudit">⬇ 导出 CSV</button>
+          </div>
+          <table class="tbl">
+            <thead><tr><th>时间</th><th>用户</th><th>方法</th><th>路径</th><th>状态</th><th>耗时</th><th>来源 IP</th></tr></thead>
+            <tbody>
+              <tr v-for="r in auditLogs" :key="r.id">
+                <td class="mini-note">{{ fmtTime(r.ts) }}</td>
+                <td><span class="pill" :class="r.user === 'guest' ? 'up' : 'degraded'">{{ r.user }}</span></td>
+                <td>{{ r.method }}</td>
+                <td style="max-width:340px" class="mini-note">{{ r.path }}</td>
+                <td><span class="pill" :class="r.status < 400 ? 'up' : 'down'">{{ r.status }}</span></td>
+                <td>{{ r.ms }}ms</td>
+                <td class="mini-note">{{ r.ip }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="pager">
+            <button class="btn btn-ghost btn-sm" :disabled="auditPage <= 1" @click="loadAudit(auditPage - 1)">上一页</button>
+            <span class="pg-info">第 {{ auditPage }} 页 / 共 {{ Math.max(1, Math.ceil(auditTotal / 20)) }} 页（{{ auditTotal }} 条）</span>
+            <button class="btn btn-ghost btn-sm" :disabled="auditPage >= Math.ceil(auditTotal / 20)" @click="loadAudit(auditPage + 1)">下一页</button>
+          </div>
+        </div>
+      </template>
+    </main>
+  </div>
+
+  <!-- ═══════════ 工单详情 / 处理弹窗 ═══════════ -->
+  <div class="overlay" v-if="detail" @click.self="closeDetail">
+    <div class="modal wide">
+      <button class="modal-close" @click="closeDetail">✕</button>
+      <h3>{{ detail.title }}</h3>
+      <div class="m-meta">
+        {{ detail.no }} ·
+        <span class="st" :class="statusClass(detail.status)">{{ statusName(detail.status) }}</span>
+        <span v-if="detail.priority === 'urgent'" class="pri-urgent" style="margin-left:8px">紧急</span>
+      </div>
+
+      <div class="dt-grid">
+        <div class="dt-field"><span class="k">报修学生</span><span class="v">{{ detail.studentName }}（{{ detail.className || '未填班级' }}）</span></div>
+        <div class="dt-field"><span class="k">联系电话</span><span class="v">{{ detail.phone }}</span></div>
+        <div class="dt-field"><span class="k">宿舍位置</span><span class="v">{{ detail.building }} · {{ detail.room }}</span></div>
+        <div class="dt-field"><span class="k">故障类型</span><span class="v">{{ faultName(detail.faultType) }}</span></div>
+        <div class="dt-field"><span class="k">负责网管</span><span class="v">{{ detail.assignee || '尚未派单' }}</span></div>
+        <div class="dt-field"><span class="k">提交时间</span><span class="v">{{ fmtTime(detail.createdAt) }}</span></div>
+      </div>
+
+      <div class="dt-desc"><b>故障描述：</b>{{ detail.desc }}</div>
+      <div class="tc-resolution" v-if="detail.resolution"><b>解决方案：</b>{{ detail.resolution }}</div>
+
+      <div class="dt-sec-title">流转记录</div>
+      <div class="timeline">
+        <div class="tl-item" v-for="(l, i) in detail.logs" :key="i">
+          <div class="tl-act">{{ l.action }}<span>{{ l.actor }}</span></div>
+          <div class="tl-note" v-if="l.note">{{ l.note }}</div>
+          <div class="tl-ts">{{ fmtTime(l.ts) }}</div>
+        </div>
+      </div>
+
+      <template v-if="detail.followUps && detail.followUps.length">
+        <div class="dt-sec-title">回访评价</div>
+        <div class="fu-record" v-for="(f, i) in detail.followUps" :key="i">
+          <span class="fu-stars">{{ '★'.repeat(f.rating) }}</span>
+          {{ f.by }}（{{ f.channel === 'student' ? '学生' : '管理员' }}）· {{ fmtTime(f.ts) }}
+          <div class="mini-note" v-if="f.comment">{{ f.comment }}</div>
+        </div>
+      </template>
+
+      <!-- 操作区 -->
+      <div class="act-bar" v-if="detail.status !== 'closed'">
+        <button class="btn btn-sm" v-if="detail.status === 'pending' || detail.status === 'assigned'" @click="setMode('assign')">派单</button>
+        <button class="btn btn-sm" v-if="detail.status === 'assigned' || detail.status === 'processing'" @click="setMode('progress')">记录进展</button>
+        <button class="btn btn-green btn-sm" v-if="detail.status === 'assigned' || detail.status === 'processing'" @click="setMode('resolve')">标记解决</button>
+        <button class="btn btn-sm" v-if="detail.status === 'resolved'" @click="setMode('followup')">回访评价</button>
+        <button class="btn btn-red btn-sm" @click="setMode('close')">关闭工单</button>
+      </div>
+      <div class="mini-note" v-else style="margin-top:18px">工单已关闭归档，如需重新处理请联系系统管理员。</div>
+
+      <!-- 派单 -->
+      <div class="act-form" v-if="act.mode === 'assign'">
+        <div class="field">
+          <label>指派维修网管</label>
+          <select v-model="act.assignee">
+            <option value="">请选择网管</option>
+            <option v-for="tc in technicians" :key="tc.id" :value="tc.name">{{ tc.name }} · {{ tc.skill }}（{{ tc.area }}）</option>
+          </select>
+        </div>
+        <button class="btn btn-sm" :disabled="act.busy" @click="doAssign">确认派单</button>
+      </div>
+      <!-- 进展 -->
+      <div class="act-form" v-if="act.mode === 'progress'">
+        <div class="field">
+          <label>处理进展说明</label>
+          <textarea v-model.trim="act.note" placeholder="例如：已到现场，检测为 AP 供电模块故障，正在更换…"></textarea>
+        </div>
+        <button class="btn btn-sm" :disabled="act.busy" @click="doProgress">提交进展</button>
+      </div>
+      <!-- 解决 -->
+      <div class="act-form" v-if="act.mode === 'resolve'">
+        <div class="field">
+          <label>解决方案（至少 5 字，便于回访与知识沉淀）</label>
+          <textarea v-model.trim="act.resolution" placeholder="例如：更换 3 号楼 3 层 AP 供电模块，恢复 PoE 供电，信号与认证恢复正常。"></textarea>
+        </div>
+        <button class="btn btn-green btn-sm" :disabled="act.busy" @click="doResolve">确认解决</button>
+      </div>
+      <!-- 回访 -->
+      <div class="act-form" v-if="act.mode === 'followup'">
+        <div class="field">
+          <label>满意度评分</label>
+          <div class="stars">
+            <button v-for="n in 5" :key="n" :class="{ on: n <= act.stars }" @click="setStars(n)">★</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>回访备注</label>
+          <textarea v-model.trim="act.comment" placeholder="电话回访学生，确认网络已恢复，使用正常…"></textarea>
+        </div>
+        <button class="btn btn-sm" :disabled="act.busy" @click="doFollowup">提交回访并归档</button>
+      </div>
+      <!-- 关闭 -->
+      <div class="act-form" v-if="act.mode === 'close'">
+        <div class="field">
+          <label>关闭原因</label>
+          <textarea v-model.trim="act.note" placeholder="例如：重复工单 / 学生自行解决 / 无效报修…"></textarea>
+        </div>
+        <button class="btn btn-red btn-sm" :disabled="act.busy" @click="doClose">确认关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" :class="[toastType, { show: toastShow }]">{{ toastMsg }}</div>
+</div>
+
+<script src="/assets/js/admin.js?v=1.3.1-navb"></script>
+</body>
+</html>
