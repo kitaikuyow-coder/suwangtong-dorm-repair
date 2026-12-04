@@ -6,24 +6,36 @@
   <title>宿网通 · 宿舍网络报修运维大屏</title>
   <link rel="icon" href="/assets/img/site/favicon.ico">
   <link rel="apple-touch-icon" href="/assets/img/site/favicon-64.png">
-  <link rel="stylesheet" href="/assets/css/main.css?v=1.3.1-navb">
-  <link rel="stylesheet" href="/assets/css/noc.css?v=1.3.1-navb">
-  <script src="/assets/vendor/vue.global.prod.js?v=1.3.1-navb"></script>
-  <script src="/assets/vendor/echarts.min.js?v=1.3.1-navb"></script>
+  <link rel="stylesheet" href="/assets/css/main.css?v=1.8.8-fd">
+  <link rel="stylesheet" href="/assets/css/noc.css?v=1.8.8-fd">
+  <script src="/assets/vendor/vue.global.prod.js?v=1.8.8-fd"></script>
+  <script src="/assets/vendor/echarts.min.js?v=1.8.8-fd"></script>
 </head>
 <body class="noc-body">
 <div id="app" v-cloak>
 
+  <div class="alarm-topbar" :class="{ show: hasOutage }"></div>
+
+  <!-- 右上角实时播报浮窗 -->
+  <div class="notif-stack">
+    <div class="notif-card" v-for="n in notifs" :key="n.id" :class="n.kind">
+      <div class="nc-head"><span class="nc-tag">{{ n.tag }}</span><span class="nc-time">{{ n.time }}</span></div>
+      <div class="nc-title">{{ n.title }}</div>
+      <div class="nc-desc">{{ n.desc }}</div>
+      <div class="nc-actions" v-if="n.canRepair"><button class="drill-btn ok" @click="recoverAll">立即派单抢修</button></div>
+    </div>
+  </div>
+
   <header class="noc-header">
     <div class="nh-left">
-      <img class="brand-seal" src="/assets/img/site/badge.png" alt="校徽">
+      <img class="brand-seal" src="/assets/img/site/badge.png?v=1.8.8-fd" alt="校徽">
       <div>
         <div class="nh-title">宿舍网络报修运维大屏</div>
-        <div class="nh-sub">宿网通 · 工单态势感知 + 网络遥测 2 秒/采样</div>
+        <div class="nh-sub">江苏省张家港中等专业学校 · 工单态势感知与网络遥测（2s 采样）</div>
       </div>
     </div>
     <div class="nh-right">
-      <span class="nh-live"><i></i>LIVE</span>
+      <span class="nh-live" :class="{ alarm: hasOutage }"><i></i>{{ hasOutage ? 'ALARM · 故障告警' : 'LIVE · 实时监测' }}</span>
       <div class="nh-clockbox">
         <div class="nh-clock">{{ clock }}</div>
         <div class="nh-date">{{ dateStr }}</div>
@@ -34,6 +46,63 @@
   </header>
 
   <div class="wrap-noc">
+    <!-- 演练测试控制台 -->
+    <div class="drill-bar">
+      <div class="drill-left">
+        <span class="drill-label">演练测试</span>
+        <button class="drill-btn danger" :class="{ active: drill.outageM }" @click="triggerOutage('M1')">模拟男生宿舍断网</button>
+        <button class="drill-btn danger" :class="{ active: drill.outageF }" @click="triggerOutage('F1')">模拟女生宿舍断网</button>
+        <button class="drill-btn acc" @click="simulateNewTicket">模拟收到新工单</button>
+        <button class="drill-btn ok" @click="recoverAll">一键抢修恢复</button>
+        <span class="drill-hint">（纯前端演练 · 刷新即复位，不改动真实工单）</span>
+        <button class="drill-btn" @click="soundOn = !soundOn">提示音：{{ soundOn ? '开' : '关' }}</button>
+      </div>
+      <span class="drill-status" :style="{ color: hasOutage ? 'var(--red)' : '' }">
+        {{ hasOutage ? '演练告警中：' + outageSummary : '当前状态：男生楼正常 · 女生楼轻微告警' }}
+      </span>
+    </div>
+
+    <!-- 紧急断网告警条 -->
+    <div class="alert-banner" v-if="hasOutage">
+      <div><span class="alert-tag">紧急断网告警</span><span>{{ outageSummary }} — 已自动派发紧急工单</span></div>
+      <button class="drill-btn ok" @click="recoverAll">恢复链路</button>
+    </div>
+
+    <!-- 首屏两栋宿舍实时健康双卡 -->
+    <div class="bld-live-row">
+      <div class="bld-card" v-for="b in liveBuildings" :key="b.id" :class="b.cardCls">
+        <div class="bc-top">
+          <div class="bc-name"><i class="bc-dot"></i>{{ b.name }}（{{ b.swId }}）</div>
+          <span class="bc-status">{{ b.statusLabel }}</span>
+        </div>
+        <div class="bc-metrics">
+          <div><div class="bc-m-val">{{ b.online }}%</div><div class="bc-m-lab">在线率</div></div>
+          <div><div class="bc-m-val">{{ b.users }}</div><div class="bc-m-lab">在线终端</div></div>
+          <div><div class="bc-m-val">{{ b.latencyText }}</div><div class="bc-m-lab">核心时延</div></div>
+        </div>
+        <div class="bc-bar"><div class="bc-bar-fill" :style="{ width: b.online + '%' }"></div></div>
+        <div class="bc-foot"><span>{{ b.note }}</span><span>{{ b.vlanLabel }}</span></div>
+      </div>
+    </div>
+
+    <!-- 今日值班老师与维护团队（基于真实排班与工单接单状态） -->
+    <section class="duty-panel">
+      <div class="pn-head" style="margin-bottom:12px">
+        <h3>今日值班老师与维护团队</h3>
+        <span class="mini">今日排班 {{ dutyList.length }} 人 · 晚班值班室：男生宿舍楼 101（18:00-21:30）</span>
+      </div>
+      <div class="duty-grid">
+        <div class="duty-card" v-for="m in dutyList" :key="m.id" :class="m.status">
+          <div class="dc-top">
+            <div><span class="dc-name">{{ m.name }}</span><span class="dc-role">{{ m.title }}</span></div>
+            <span class="dc-st">{{ m.statusText }}</span>
+          </div>
+          <div class="dc-meta">{{ m.area }}<br><span class="dc-tk">{{ m.currentTicket }}</span></div>
+          <div class="dc-foot"><span>{{ m.shift }} · {{ m.phone }}</span><span>在办 {{ m.activeCount }} / 完结 {{ m.doneCount }}</span></div>
+        </div>
+      </div>
+    </section>
+
     <!-- KPI 指标带 -->
     <div class="kpi-row">
       <div class="kpi" v-for="k in kpis" :key="k.label">
@@ -43,9 +112,8 @@
     </div>
 
     <div class="noc-grid">
-      <!-- 工单态势分析 -->
       <section class="panel-noc">
-        <div class="pn-head"><h3>工单态势分析</h3><span class="mini">近 14 天提交 / 解决趋势 · 故障类型 · 楼栋分布</span></div>
+        <div class="pn-head"><h3>工单态势分析</h3><span class="mini">近 14 天提交 / 解决趋势 · 故障类型 · 两栋宿舍对比</span></div>
         <div id="chart-trend" class="chart-trend"></div>
         <div class="chart-duo">
           <div id="chart-fault" class="chart-fault"></div>
@@ -57,7 +125,7 @@
         <section class="panel-noc">
           <div class="pn-head"><h3>最新工单实时流</h3><span class="mini">{{ recent.length }} 条</span></div>
           <div class="tk-feed">
-            <div class="tk-row" v-for="t in recent" :key="t.no">
+            <div class="tk-row" v-for="t in recent" :key="t.no" :class="t._flash || ''">
               <div class="tk-line1">
                 <span class="tk-no">{{ t.no }}</span>
                 <span class="tk-title">{{ t.title }}</span>
@@ -69,7 +137,7 @@
           </div>
         </section>
         <section class="panel-noc ev-panel">
-          <div class="pn-head"><h3>安全事件实时流</h3><span class="mini">{{ events.length }} 条</span></div>
+          <div class="pn-head"><h3>安全与告警事件流</h3><span class="mini">{{ events.length }} 条</span></div>
           <div class="ev-scroll">
             <div class="ev-row" v-for="e in events" :key="e.id">
               <span class="sev" :class="sevClass(e.severity)">{{ e.severity }}</span>
@@ -84,54 +152,48 @@
     </div>
 
     <div class="noc-grid2">
-      <!-- 拓扑图 -->
       <section class="panel-noc topo-panel">
         <div class="pn-head">
-          <h3>宿舍网络拓扑 · 实时链路负载</h3>
-          <div class="legend-noc">
-            <span><i class="bar" style="background:#34D399"></i>正常</span>
-            <span><i class="bar" style="background:#FBBF24"></i>高负载</span>
-            <span><i class="bar" style="background:#F87171"></i>拥塞预警</span>
-            <span><i class="ring"></i>节点抖动</span>
-          </div>
+          <h3>两栋宿舍网络拓扑 · 工程架构图</h3>
+          <span class="mini">点击设备节点查看实时遥测 · {{ hasOutage ? '检测到链路中断' : '女生宿舍接入轻微告警' }}</span>
         </div>
-        <svg class="topo-svg" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg">
+        <svg class="topo-svg" viewBox="0 0 1000 480" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <pattern id="ngrid" width="30" height="30" patternUnits="userSpaceOnUse">
-              <circle cx="1" cy="1" r="1" fill="rgba(56,189,248,.14)"/>
+            <pattern id="ngrid" width="24" height="24" patternUnits="userSpaceOnUse">
+              <circle cx="1.5" cy="1.5" r="1" fill="rgba(10,10,10,.12)"/>
             </pattern>
           </defs>
-          <rect width="1000" height="500" fill="#0A1424"/>
-          <rect width="1000" height="500" fill="url(#ngrid)"/>
+          <rect width="1000" height="480" fill="url(#ngrid)"/>
           <line v-for="(lk, i) in topo.links" :key="'l' + i"
                 :x1="nodeById(lk.from).x" :y1="nodeById(lk.from).y"
                 :x2="nodeById(lk.to).x" :y2="nodeById(lk.to).y"
                 :stroke="linkColor(lk)" :stroke-width="linkWidth(lk)"
+                :stroke-dasharray="linkDash(lk)"
                 :class="{ 'lk-dim': selId && !linkTouches(lk) }"/>
-          <g v-for="n in topo.nodes" :key="n.id" class="tnode" :class="{ on: selId === n.id }"
-             :transform="'translate(' + n.x + ',' + n.y + ')'" @click="selectNode(n)">
-            <circle v-if="n.live.status !== 'up'" r="28" class="pulse-ring"/>
-            <circle r="21" :fill="typeInfo(n.type).c" stroke="#0A1424" stroke-width="2.5"/>
-            <text y="5.5" text-anchor="middle" class="t-letter">{{ typeInfo(n.type).l }}</text>
-            <text y="38" text-anchor="middle" class="t-name">{{ n.name }}</text>
-            <text y="-28" text-anchor="middle" class="t-tp">{{ n.live.throughput }}M</text>
+          <g v-for="n in topo.nodes" :key="n.id" class="tnode"
+             :transform="'translate(' + (n.x - 64) + ',' + (n.y - 24) + ')'" @click="selectNode(n)">
+            <rect class="n-box" width="128" height="48" :fill="nodeFill(n)" :stroke="nodeStroke(n)" :stroke-width="selId === n.id ? 2 : 1.2"/>
+            <rect width="128" height="4" :fill="nodeBar(n)"/>
+            <text x="64" y="23" text-anchor="middle" fill="#0A0A0A" font-size="11.5" font-weight="700">{{ n.name }}</text>
+            <text x="64" y="39" text-anchor="middle" :fill="nodeSubCol(n)" font-family="JetBrains Mono, monospace" font-size="10">
+              {{ nodeTp(n) }}M · {{ nodeStateText(n) }}
+            </text>
           </g>
-          <text x="20" y="486" class="t-note">点击节点查看实时详情 · 链路颜色随两端负载率自动分级 · 3/5 号楼接入持续抖动</text>
         </svg>
         <div class="node-detail" v-if="sel">
           <div class="nd-row1">
             <b>{{ sel.name }}</b>
             <span class="pill-noc">{{ typeInfo(sel.type).n }}</span>
             <span class="mini">{{ sel.model }}</span>
-            <span class="pill-noc" :class="sel.live.status === 'up' ? 'ok' : 'warn'">{{ sel.live.status === 'up' ? '运行正常' : '链路抖动' }}</span>
+            <span class="pill-noc" :class="nodePillCls(sel)">{{ nodeStateText(sel) }}</span>
           </div>
           <div class="nd-row2">
             <span>IP <b>{{ sel.ip }}</b></span>
             <span>部署 <b>{{ sel.location }}</b></span>
             <span>VLAN <b>{{ sel.vlan.join(' / ') }}</b></span>
-            <span>吞吐 <b class="hl">{{ sel.live.throughput }}</b> Mbps</span>
-            <span>时延 <b>{{ sel.live.latency }}</b> ms</span>
-            <span>丢包 <b>{{ sel.live.loss }}</b> %</span>
+            <span>吞吐 <b class="hl">{{ nodeTp(sel) }}</b> Mbps</span>
+            <span>时延 <b>{{ nodeDown(sel) ? '超时' : sel.live.latency + ' ms' }}</b></span>
+            <span>丢包 <b>{{ nodeDown(sel) ? '100%' : sel.live.loss + '%' }}</b></span>
           </div>
           <div id="chart-spark" class="spark"></div>
         </div>
@@ -166,8 +228,8 @@
     </div>
   </div>
 
-  <footer class="noc-foot">宿网通 · 校园宿舍网络故障报修工单系统 — 遥测与工单数据为教学演示模拟生成</footer>
+  <footer class="noc-foot">宿网通 · 校园宿舍网络故障报修工单系统 — 遥测与演练数据为教学演示模拟生成</footer>
 </div>
-<script src="/assets/js/noc.js?v=1.3.1-navb"></script>
+<script src="/assets/js/noc.js?v=1.8.8-fd"></script>
 </body>
 </html>

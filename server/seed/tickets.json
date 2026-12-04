@@ -1,262 +1,1182 @@
 [
   {
-    "id": 1, "no": "GX20261103001",
-    "studentName": "陈晓", "phone": "13812340001", "className": "计算机223班",
-    "buildingId": "D2", "building": "2号宿舍楼", "room": "305",
-    "faultType": "wifi", "title": "宿舍WiFi频繁掉线",
+    "id": 1,
+    "no": "GX20261103001",
+    "studentName": "张韶泽",
+    "phone": "13812345679",
+    "className": "计算机223班",
+    "buildingId": "M1",
+    "building": "男生宿舍楼",
+    "room": "305",
+    "faultType": "wifi",
+    "title": "宿舍WiFi频繁掉线",
     "desc": "晚上8点后WiFi每隔十几分钟就掉一次，重新连接又能用，打游戏和网课都受影响。",
-    "status": "closed", "priority": "normal",
-    "createdAt": "2026-11-03T19:24:00", "updatedAt": "2026-11-05T10:00:00",
-    "assignee": "张工",
+    "status": "closed",
+    "priority": "normal",
+    "createdAt": "2026-11-03T19:24:00",
+    "updatedAt": "2026-11-05T10:00:00",
+    "assignee": "林明远",
     "logs": [
-      { "ts": "2026-11-03T19:24:00", "actor": "陈晓", "action": "提交工单", "note": "通过门户在线报修" },
-      { "ts": "2026-11-03T19:40:00", "actor": "网络中心管理员", "action": "派单", "note": "指派给 张工（无线AP）" },
-      { "ts": "2026-11-04T09:10:00", "actor": "张工", "action": "开始处理", "note": "现场检测3楼走廊AP" },
-      { "ts": "2026-11-04T11:30:00", "actor": "张工", "action": "标记解决", "note": "更换故障AP并优化信道" },
-      { "ts": "2026-11-05T09:40:00", "actor": "陈晓", "action": "学生回访", "note": "评分5星" },
-      { "ts": "2026-11-05T10:00:00", "actor": "网络中心管理员", "action": "关闭工单", "note": "回访满意，归档" }
+      {
+        "ts": "2026-11-03T19:24:00",
+        "actor": "张韶泽",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-03T19:42:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 林明远（无线AP）"
+      },
+      {
+        "ts": "2026-11-04T09:10:00",
+        "actor": "林明远",
+        "action": "开始处理",
+        "note": "现场检测3楼走廊AP"
+      },
+      {
+        "ts": "2026-11-04T11:30:00",
+        "actor": "林明远",
+        "action": "标记解决",
+        "note": "更换故障AP并优化信道"
+      },
+      {
+        "ts": "2026-11-05T09:40:00",
+        "actor": "张韶泽",
+        "action": "学生回访",
+        "note": "评分5星"
+      },
+      {
+        "ts": "2026-11-05T10:00:00",
+        "actor": "网络中心管理员",
+        "action": "关闭工单",
+        "note": "回访满意，归档"
+      }
     ],
     "resolution": "3楼走廊AP-203电源模块老化导致间歇性重启，已更换备件并将信道从6调整为11，避开隔壁楼干扰。连续观察24小时无掉线。",
     "followUps": [
-      { "ts": "2026-11-05T09:40:00", "by": "陈晓", "channel": "student", "rating": 5, "comment": "网络稳定多了，张工响应很快，好评！" }
-    ]
+      {
+        "ts": "2026-11-05T09:40:00",
+        "by": "张韶泽",
+        "channel": "student",
+        "rating": 5,
+        "comment": "网络稳定多了，林明远老师响应很快，好评！"
+      }
+    ],
+    "studentId": "225609309"
   },
   {
-    "id": 2, "no": "GX20261104001",
-    "studentName": "李彤", "phone": "13812340002", "className": "网络231班",
-    "buildingId": "D5", "building": "5号宿舍楼", "room": "412",
-    "faultType": "cable", "title": "网线水晶头损坏无法上网",
+    "id": 2,
+    "no": "GX20261104001",
+    "studentName": "杨梦茹",
+    "phone": "13773213101",
+    "className": "计算机223班",
+    "buildingId": "F1",
+    "building": "女生宿舍楼",
+    "room": "412",
+    "faultType": "cable",
+    "title": "网线水晶头损坏无法上网",
     "desc": "网线接头处的塑料卡扣断了，插进去松松的，电脑显示网络电缆被拔出。",
-    "status": "closed", "priority": "normal",
-    "createdAt": "2026-11-04T20:05:00", "updatedAt": "2026-11-06T09:00:00",
-    "assignee": "李工",
+    "status": "closed",
+    "priority": "normal",
+    "createdAt": "2026-11-04T20:05:00",
+    "updatedAt": "2026-11-06T09:00:00",
+    "assignee": "陈建军",
     "logs": [
-      { "ts": "2026-11-04T20:05:00", "actor": "李彤", "action": "提交工单", "note": "通过门户在线报修" },
-      { "ts": "2026-11-04T20:22:00", "actor": "网络中心管理员", "action": "派单", "note": "指派给 李工（综合布线）" },
-      { "ts": "2026-11-05T10:00:00", "actor": "李工", "action": "开始处理", "note": "携带压线钳与测线仪上门" },
-      { "ts": "2026-11-05T14:20:00", "actor": "李工", "action": "标记解决", "note": "重新压制水晶头并测试" },
-      { "ts": "2026-11-06T08:45:00", "actor": "李彤", "action": "学生回访", "note": "评分5星" },
-      { "ts": "2026-11-06T09:00:00", "actor": "网络中心管理员", "action": "关闭工单", "note": "回访满意，归档" }
+      {
+        "ts": "2026-11-04T20:05:00",
+        "actor": "杨梦茹",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-04T20:28:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 陈建军（综合布线）"
+      },
+      {
+        "ts": "2026-11-05T10:00:00",
+        "actor": "陈建军",
+        "action": "开始处理",
+        "note": "携带压线钳与测线仪上门"
+      },
+      {
+        "ts": "2026-11-05T14:20:00",
+        "actor": "陈建军",
+        "action": "标记解决",
+        "note": "重新压制水晶头并测试"
+      },
+      {
+        "ts": "2026-11-06T08:45:00",
+        "actor": "杨梦茹",
+        "action": "学生回访",
+        "note": "评分5星"
+      },
+      {
+        "ts": "2026-11-06T09:00:00",
+        "actor": "网络中心管理员",
+        "action": "关闭工单",
+        "note": "回访满意，归档"
+      }
     ],
     "resolution": "入户网线水晶头氧化接触不良，重新压制并测线仪测试8芯全通，协商速率恢复千兆。",
     "followUps": [
-      { "ts": "2026-11-06T08:45:00", "by": "李彤", "channel": "student", "rating": 5, "comment": "师傅手艺很好，网速满血复活。" }
-    ]
+      {
+        "ts": "2026-11-06T08:45:00",
+        "by": "杨梦茹",
+        "channel": "student",
+        "rating": 5,
+        "comment": "师傅手艺很好，网速满血复活。"
+      }
+    ],
+    "studentId": "225609310"
   },
   {
-    "id": 3, "no": "GX20261105001",
-    "studentName": "王雨桐", "phone": "13812340003", "className": "计算机242班",
-    "buildingId": "D1", "building": "1号宿舍楼", "room": "208",
-    "faultType": "auth", "title": "认证页面打不开",
+    "id": 3,
+    "no": "GX20261105001",
+    "studentName": "吴家羽",
+    "phone": "13812345678",
+    "className": "计算机223班",
+    "buildingId": "M1",
+    "building": "男生宿舍楼",
+    "room": "208",
+    "faultType": "auth",
+    "title": "认证页面打不开",
     "desc": "连上WiFi后浏览器不弹认证页面，手动输入认证地址也转圈打不开，手机电脑都一样。",
-    "status": "closed", "priority": "normal",
-    "createdAt": "2026-11-05T12:30:00", "updatedAt": "2026-11-07T10:00:00",
-    "assignee": "王工",
+    "status": "closed",
+    "priority": "normal",
+    "createdAt": "2026-11-05T12:30:00",
+    "updatedAt": "2026-11-07T10:00:00",
+    "assignee": "周晓峰",
     "logs": [
-      { "ts": "2026-11-05T12:30:00", "actor": "王雨桐", "action": "提交工单", "note": "通过门户在线报修" },
-      { "ts": "2026-11-05T13:00:00", "actor": "网络中心管理员", "action": "派单", "note": "指派给 王工（认证计费）" },
-      { "ts": "2026-11-06T09:30:00", "actor": "王工", "action": "开始处理", "note": "核查认证服务器账号绑定记录" },
-      { "ts": "2026-11-06T16:00:00", "actor": "王工", "action": "标记解决", "note": "解绑旧设备并重置密码" },
-      { "ts": "2026-11-07T09:30:00", "actor": "王雨桐", "action": "学生回访", "note": "评分4星" },
-      { "ts": "2026-11-07T10:00:00", "actor": "网络中心管理员", "action": "关闭工单", "note": "回访完成，归档" }
+      {
+        "ts": "2026-11-05T12:30:00",
+        "actor": "吴家羽",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-05T12:58:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 周晓峰（认证计费）"
+      },
+      {
+        "ts": "2026-11-06T09:30:00",
+        "actor": "周晓峰",
+        "action": "开始处理",
+        "note": "核查认证服务器账号绑定记录"
+      },
+      {
+        "ts": "2026-11-06T16:00:00",
+        "actor": "周晓峰",
+        "action": "标记解决",
+        "note": "解绑旧设备并重置密码"
+      },
+      {
+        "ts": "2026-11-07T09:30:00",
+        "actor": "吴家羽",
+        "action": "学生回访",
+        "note": "评分4星"
+      },
+      {
+        "ts": "2026-11-07T10:00:00",
+        "actor": "网络中心管理员",
+        "action": "关闭工单",
+        "note": "回访完成，归档"
+      }
     ],
     "resolution": "账号MAC绑定残留旧设备记录，已在认证服务器解绑并重置密码，指导同学重新绑定新手机。",
     "followUps": [
-      { "ts": "2026-11-07T09:30:00", "by": "王雨桐", "channel": "student", "rating": 4, "comment": "问题解决了，就是等了一天多，希望更快些。" }
-    ]
+      {
+        "ts": "2026-11-07T09:30:00",
+        "by": "吴家羽",
+        "channel": "student",
+        "rating": 4,
+        "comment": "问题解决了，就是等了一天多，希望更快些。"
+      }
+    ],
+    "studentId": "225609327"
   },
   {
-    "id": 4, "no": "GX20261106001",
-    "studentName": "赵倩", "phone": "13812340004", "className": "云计算232班",
-    "buildingId": "D4", "building": "4号宿舍楼", "room": "503",
-    "faultType": "speed", "title": "晚高峰网速特别慢",
+    "id": 4,
+    "no": "GX20261106001",
+    "studentName": "张佳琦",
+    "phone": "13773213111",
+    "className": "计算机223班",
+    "buildingId": "F1",
+    "building": "女生宿舍楼",
+    "room": "503",
+    "faultType": "speed",
+    "title": "晚高峰网速特别慢",
     "desc": "白天网速正常，一到晚上9点以后看视频都卡，测速只有几Mbps。",
-    "status": "closed", "priority": "normal",
-    "createdAt": "2026-11-06T21:15:00", "updatedAt": "2026-11-09T09:30:00",
-    "assignee": "王工",
+    "status": "closed",
+    "priority": "normal",
+    "createdAt": "2026-11-06T21:15:00",
+    "updatedAt": "2026-11-09T09:30:00",
+    "assignee": "周晓峰",
     "logs": [
-      { "ts": "2026-11-06T21:15:00", "actor": "赵倩", "action": "提交工单", "note": "通过门户在线报修" },
-      { "ts": "2026-11-07T08:30:00", "actor": "网络中心管理员", "action": "派单", "note": "指派给 王工（带宽策略）" },
-      { "ts": "2026-11-07T20:00:00", "actor": "王工", "action": "开始处理", "note": "晚高峰现场抓包测速" },
-      { "ts": "2026-11-08T15:00:00", "actor": "王工", "action": "标记解决", "note": "调整QoS并扩容上联" },
-      { "ts": "2026-11-09T09:00:00", "actor": "赵倩", "action": "学生回访", "note": "评分5星" },
-      { "ts": "2026-11-09T09:30:00", "actor": "网络中心管理员", "action": "关闭工单", "note": "回访满意，归档" }
+      {
+        "ts": "2026-11-06T21:15:00",
+        "actor": "张佳琦",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-06T21:48:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 周晓峰（带宽策略）"
+      },
+      {
+        "ts": "2026-11-07T20:00:00",
+        "actor": "周晓峰",
+        "action": "开始处理",
+        "note": "晚高峰现场抓包测速"
+      },
+      {
+        "ts": "2026-11-08T15:00:00",
+        "actor": "周晓峰",
+        "action": "标记解决",
+        "note": "调整QoS并扩容上联"
+      },
+      {
+        "ts": "2026-11-09T09:00:00",
+        "actor": "张佳琦",
+        "action": "学生回访",
+        "note": "评分5星"
+      },
+      {
+        "ts": "2026-11-09T09:30:00",
+        "actor": "网络中心管理员",
+        "action": "关闭工单",
+        "note": "回访满意，归档"
+      }
     ],
     "resolution": "晚高峰女生区上行带宽拥塞，已调整QoS策略并将汇聚上联由1G扩容至10G，实测晚高峰下载从8Mbps提升到92Mbps。",
     "followUps": [
-      { "ts": "2026-11-09T09:00:00", "by": "赵倩", "channel": "student", "rating": 5, "comment": "晚上看视频再也不卡了，给力！" }
-    ]
+      {
+        "ts": "2026-11-09T09:00:00",
+        "by": "张佳琦",
+        "channel": "student",
+        "rating": 5,
+        "comment": "晚上看视频再也不卡了，给力！"
+      }
+    ],
+    "studentId": "225609311"
   },
   {
-    "id": 5, "no": "GX20261108001",
-    "studentName": "孙浩", "phone": "13812340005", "className": "网络231班",
-    "buildingId": "D3", "building": "3号宿舍楼", "room": "102",
-    "faultType": "port", "title": "墙面网口松动接触不良",
+    "id": 5,
+    "no": "GX20261108001",
+    "studentName": "王圣康",
+    "phone": "13951203201",
+    "className": "计算机223班",
+    "buildingId": "M1",
+    "building": "男生宿舍楼",
+    "room": "102",
+    "faultType": "port",
+    "title": "墙面网口松动接触不良",
     "desc": "网线插进墙上的端口后稍微碰一下就断网，要把线按着才能用。",
-    "status": "closed", "priority": "normal",
-    "createdAt": "2026-11-08T18:40:00", "updatedAt": "2026-11-10T10:00:00",
-    "assignee": "李工",
+    "status": "closed",
+    "priority": "normal",
+    "createdAt": "2026-11-08T18:40:00",
+    "updatedAt": "2026-11-10T10:00:00",
+    "assignee": "陈建军",
     "logs": [
-      { "ts": "2026-11-08T18:40:00", "actor": "孙浩", "action": "提交工单", "note": "通过门户在线报修" },
-      { "ts": "2026-11-08T19:00:00", "actor": "网络中心管理员", "action": "派单", "note": "指派给 李工（综合布线）" },
-      { "ts": "2026-11-09T14:00:00", "actor": "李工", "action": "开始处理", "note": "检查墙面端口模块" },
-      { "ts": "2026-11-09T16:30:00", "actor": "李工", "action": "标记解决", "note": "更换六类模块" },
-      { "ts": "2026-11-10T09:40:00", "actor": "孙浩", "action": "学生回访", "note": "评分4星" },
-      { "ts": "2026-11-10T10:00:00", "actor": "网络中心管理员", "action": "关闭工单", "note": "回访完成，归档" }
+      {
+        "ts": "2026-11-08T18:40:00",
+        "actor": "王圣康",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-08T19:18:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 陈建军（综合布线）"
+      },
+      {
+        "ts": "2026-11-09T14:00:00",
+        "actor": "陈建军",
+        "action": "开始处理",
+        "note": "检查墙面端口模块"
+      },
+      {
+        "ts": "2026-11-09T16:30:00",
+        "actor": "陈建军",
+        "action": "标记解决",
+        "note": "更换六类模块"
+      },
+      {
+        "ts": "2026-11-10T09:40:00",
+        "actor": "王圣康",
+        "action": "学生回访",
+        "note": "评分4星"
+      },
+      {
+        "ts": "2026-11-10T10:00:00",
+        "actor": "网络中心管理员",
+        "action": "关闭工单",
+        "note": "回访完成，归档"
+      }
     ],
     "resolution": "墙面网络端口模块弹片松动，更换六类模块并重新端接，测试通过。",
     "followUps": [
-      { "ts": "2026-11-10T09:40:00", "by": "孙浩", "channel": "student", "rating": 4, "comment": "现在怎么碰都不掉线了，谢谢。" }
-    ]
+      {
+        "ts": "2026-11-10T09:40:00",
+        "by": "王圣康",
+        "channel": "student",
+        "rating": 4,
+        "comment": "现在怎么碰都不掉线了，谢谢。"
+      }
+    ],
+    "studentId": "225609320"
   },
   {
-    "id": 6, "no": "GX20261110001",
-    "studentName": "蒋林", "phone": "13812345678", "className": "计算机223班",
-    "buildingId": "D6", "building": "6号宿舍楼", "room": "301",
-    "faultType": "wifi", "title": "房间里搜不到WiFi信号",
+    "id": 6,
+    "no": "GX20261110001",
+    "studentName": "吴家羽",
+    "phone": "13812345678",
+    "className": "计算机223班",
+    "buildingId": "M1",
+    "building": "男生宿舍楼",
+    "room": "301",
+    "faultType": "wifi",
+    "title": "房间里搜不到WiFi信号",
     "desc": "宿舍里完全搜不到ZX-Dorm信号，走廊里有，进房间就没了，隔壁宿舍正常。",
-    "status": "resolved", "priority": "normal",
-    "createdAt": "2026-11-10T19:50:00", "updatedAt": "2026-11-12T15:00:00",
-    "assignee": "张工",
+    "status": "resolved",
+    "priority": "normal",
+    "createdAt": "2026-11-10T19:50:00",
+    "updatedAt": "2026-11-12T15:00:00",
+    "assignee": "林明远",
     "logs": [
-      { "ts": "2026-11-10T19:50:00", "actor": "蒋林", "action": "提交工单", "note": "通过门户在线报修" },
-      { "ts": "2026-11-10T20:10:00", "actor": "网络中心管理员", "action": "派单", "note": "指派给 张工（无线AP）" },
-      { "ts": "2026-11-11T10:00:00", "actor": "张工", "action": "开始处理", "note": "检测房间面板AP" },
-      { "ts": "2026-11-12T15:00:00", "actor": "张工", "action": "标记解决", "note": "更换面板AP，等待回访" }
+      {
+        "ts": "2026-11-10T19:50:00",
+        "actor": "吴家羽",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-10T20:12:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 林明远（无线AP）"
+      },
+      {
+        "ts": "2026-11-11T10:00:00",
+        "actor": "林明远",
+        "action": "开始处理",
+        "note": "检测房间面板AP"
+      },
+      {
+        "ts": "2026-11-12T15:00:00",
+        "actor": "林明远",
+        "action": "标记解决",
+        "note": "更换面板AP，等待回访"
+      }
     ],
     "resolution": "房间面板AP故障（指示灯不亮），更换同型号面板AP后信号满格，测速正常。等待同学回访评价。",
-    "followUps": []
+    "followUps": [],
+    "studentId": "225609327"
   },
   {
-    "id": 7, "no": "GX20261111001",
-    "studentName": "吴凡", "phone": "13812340007", "className": "计算机241班",
-    "buildingId": "D2", "building": "2号宿舍楼", "room": "410",
-    "faultType": "cable", "title": "网线时通时断",
+    "id": 7,
+    "no": "GX20261111001",
+    "studentName": "何涛",
+    "phone": "13951203051",
+    "className": "计算机223班",
+    "buildingId": "M1",
+    "building": "男生宿舍楼",
+    "room": "410",
+    "faultType": "cable",
+    "title": "网线时通时断",
     "desc": "电脑上网一会儿正常一会儿断开，动一下网线就好，怀疑线有问题。",
-    "status": "resolved", "priority": "normal",
-    "createdAt": "2026-11-11T20:30:00", "updatedAt": "2026-11-13T11:00:00",
-    "assignee": "李工",
+    "status": "resolved",
+    "priority": "normal",
+    "createdAt": "2026-11-11T20:30:00",
+    "updatedAt": "2026-11-13T11:00:00",
+    "assignee": "陈建军",
     "logs": [
-      { "ts": "2026-11-11T20:30:00", "actor": "吴凡", "action": "提交工单", "note": "通过门户在线报修" },
-      { "ts": "2026-11-12T08:40:00", "actor": "网络中心管理员", "action": "派单", "note": "指派给 李工（综合布线）" },
-      { "ts": "2026-11-12T16:00:00", "actor": "李工", "action": "开始处理", "note": "测线仪排查入户网线" },
-      { "ts": "2026-11-13T11:00:00", "actor": "李工", "action": "标记解决", "note": "更换整条跳线" }
+      {
+        "ts": "2026-11-11T20:30:00",
+        "actor": "何涛",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-11T20:57:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 陈建军（综合布线）"
+      },
+      {
+        "ts": "2026-11-12T16:00:00",
+        "actor": "陈建军",
+        "action": "开始处理",
+        "note": "测线仪排查入户网线"
+      },
+      {
+        "ts": "2026-11-13T11:00:00",
+        "actor": "陈建军",
+        "action": "标记解决",
+        "note": "更换整条跳线"
+      }
     ],
     "resolution": "入户网线被桌脚长期压折导致内部断芯，更换整条跳线并建议走线槽，网络恢复。",
-    "followUps": []
+    "followUps": [],
+    "studentId": "225609305"
   },
   {
-    "id": 8, "no": "GX20261112001",
-    "studentName": "郑爽", "phone": "13812340008", "className": "网络231班",
-    "buildingId": "D3", "building": "3号宿舍楼", "room": "206",
-    "faultType": "wifi", "title": "整层WiFi时断时续",
+    "id": 8,
+    "no": "GX20261112001",
+    "studentName": "黄嘉昊",
+    "phone": "13951203061",
+    "className": "计算机223班",
+    "buildingId": "M1",
+    "building": "男生宿舍楼",
+    "room": "206",
+    "faultType": "wifi",
+    "title": "整层WiFi时断时续",
     "desc": "2楼整层同学的WiFi都不稳定，频繁掉线重连，影响晚自习查资料。",
-    "status": "processing", "priority": "urgent",
-    "createdAt": "2026-11-12T21:00:00", "updatedAt": "2026-11-16T09:00:00",
-    "assignee": "张工",
+    "status": "processing",
+    "priority": "urgent",
+    "createdAt": "2026-11-12T21:00:00",
+    "updatedAt": "2026-11-16T09:00:00",
+    "assignee": "林明远",
     "logs": [
-      { "ts": "2026-11-12T21:00:00", "actor": "郑爽", "action": "提交工单", "note": "通过门户在线报修（紧急）" },
-      { "ts": "2026-11-12T21:15:00", "actor": "网络中心管理员", "action": "派单", "note": "整层故障，紧急指派 张工" },
-      { "ts": "2026-11-13T09:00:00", "actor": "张工", "action": "开始处理", "note": "逐层排查AP与供电" },
-      { "ts": "2026-11-14T17:00:00", "actor": "张工", "action": "补充进展", "note": "定位到2楼走廊AP供电模块故障" },
-      { "ts": "2026-11-16T09:00:00", "actor": "张工", "action": "补充进展", "note": "备件已申领，预计明日到货更换" }
+      {
+        "ts": "2026-11-12T21:00:00",
+        "actor": "黄嘉昊",
+        "action": "提交工单",
+        "note": "通过门户在线报修（紧急）"
+      },
+      {
+        "ts": "2026-11-12T21:32:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "整层故障，紧急指派 林明远"
+      },
+      {
+        "ts": "2026-11-13T09:00:00",
+        "actor": "林明远",
+        "action": "开始处理",
+        "note": "逐层排查AP与供电"
+      },
+      {
+        "ts": "2026-11-14T17:00:00",
+        "actor": "林明远",
+        "action": "补充进展",
+        "note": "定位到2楼走廊AP供电模块故障"
+      },
+      {
+        "ts": "2026-11-16T09:00:00",
+        "actor": "林明远",
+        "action": "补充进展",
+        "note": "备件已申领，预计明日到货更换"
+      }
     ],
     "resolution": "",
-    "followUps": []
+    "followUps": [],
+    "studentId": "225609306"
   },
   {
-    "id": 9, "no": "GX20261113001",
-    "studentName": "冯磊", "phone": "13812340009", "className": "云计算231班",
-    "buildingId": "D5", "building": "5号宿舍楼", "room": "218",
-    "faultType": "auth", "title": "换手机后无法认证",
+    "id": 9,
+    "no": "GX20261113001",
+    "studentName": "高沈怡",
+    "phone": "13773213011",
+    "className": "计算机223班",
+    "buildingId": "F1",
+    "building": "女生宿舍楼",
+    "room": "218",
+    "faultType": "auth",
+    "title": "换手机后无法认证",
     "desc": "换了新手机后连WiFi提示认证失败，旧手机已经恢复出厂设置了。",
-    "status": "processing", "priority": "normal",
-    "createdAt": "2026-11-13T13:20:00", "updatedAt": "2026-11-15T10:00:00",
-    "assignee": "王工",
+    "status": "closed",
+    "priority": "normal",
+    "createdAt": "2026-11-13T13:20:00",
+    "updatedAt": "2026-11-13T18:30:00",
+    "assignee": "周晓峰",
     "logs": [
-      { "ts": "2026-11-13T13:20:00", "actor": "冯磊", "action": "提交工单", "note": "通过门户在线报修" },
-      { "ts": "2026-11-13T14:00:00", "actor": "网络中心管理员", "action": "派单", "note": "指派给 王工（认证计费）" },
-      { "ts": "2026-11-14T10:30:00", "actor": "王工", "action": "开始处理", "note": "查询认证服务器日志" },
-      { "ts": "2026-11-15T10:00:00", "actor": "王工", "action": "补充进展", "note": "已解绑旧设备，待同学现场验证" }
+      {
+        "ts": "2026-11-13T13:20:00",
+        "actor": "高沈怡",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-13T13:57:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 周晓峰"
+      },
+      {
+        "ts": "2026-11-13T14:15:00",
+        "actor": "周晓峰",
+        "action": "开始处理",
+        "note": "已到达宿舍现场检测"
+      },
+      {
+        "ts": "2026-11-13T14:30:00",
+        "actor": "周晓峰",
+        "action": "标记解决",
+        "note": "已在认证后台解绑旧终端 MAC 地址并重新下发无感认证配置，新手机连网正常。"
+      },
+      {
+        "ts": "2026-11-13T18:30:00",
+        "actor": "高沈怡",
+        "action": "学生回访",
+        "note": "评分5星"
+      },
+      {
+        "ts": "2026-11-13T18:30:00",
+        "actor": "系统",
+        "action": "关闭工单",
+        "note": "回访完成，归档"
+      }
     ],
-    "resolution": "",
-    "followUps": []
+    "resolution": "已在认证后台解绑旧终端 MAC 地址并重新下发无感认证配置，新手机连网正常。",
+    "followUps": [
+      {
+        "ts": "2026-11-13T18:30:00",
+        "by": "高沈怡",
+        "channel": "student",
+        "rating": 5,
+        "comment": "处理很快，十分钟就搞定了"
+      }
+    ],
+    "studentId": "225609301"
   },
   {
-    "id": 10, "no": "GX20261114001",
-    "studentName": "褚芸", "phone": "13812340010", "className": "计算机243班",
-    "buildingId": "D1", "building": "1号宿舍楼", "room": "505",
-    "faultType": "port", "title": "墙面端口指示灯不亮",
+    "id": 10,
+    "no": "GX20261114001",
+    "studentName": "肖致文",
+    "phone": "13951203071",
+    "className": "计算机223班",
+    "buildingId": "M1",
+    "building": "男生宿舍楼",
+    "room": "505",
+    "faultType": "port",
+    "title": "墙面端口指示灯不亮",
     "desc": "插上网线后电脑和墙上端口的灯都不亮，换了两根网线都一样。",
-    "status": "assigned", "priority": "normal",
-    "createdAt": "2026-11-14T19:10:00", "updatedAt": "2026-11-14T19:30:00",
-    "assignee": "李工",
+    "status": "closed",
+    "priority": "normal",
+    "createdAt": "2026-11-14T19:10:00",
+    "updatedAt": "2026-11-15T09:15:00",
+    "assignee": "陈建军",
     "logs": [
-      { "ts": "2026-11-14T19:10:00", "actor": "褚芸", "action": "提交工单", "note": "通过门户在线报修" },
-      { "ts": "2026-11-14T19:30:00", "actor": "网络中心管理员", "action": "派单", "note": "指派给 李工（综合布线）" }
+      {
+        "ts": "2026-11-14T19:10:00",
+        "actor": "肖致文",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-14T19:31:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 陈建军"
+      },
+      {
+        "ts": "2026-11-14T19:50:00",
+        "actor": "陈建军",
+        "action": "开始处理",
+        "note": "已到达宿舍现场检测"
+      },
+      {
+        "ts": "2026-11-14T20:30:00",
+        "actor": "陈建军",
+        "action": "标记解决",
+        "note": "更换宿舍墙面信息模块并重新打线，测线仪 8 芯全通，千兆协商正常。"
+      },
+      {
+        "ts": "2026-11-15T09:15:00",
+        "actor": "肖致文",
+        "action": "学生回访",
+        "note": "评分5星"
+      },
+      {
+        "ts": "2026-11-15T09:15:00",
+        "actor": "系统",
+        "action": "关闭工单",
+        "note": "回访完成，归档"
+      }
     ],
-    "resolution": "",
-    "followUps": []
+    "resolution": "更换宿舍墙面信息模块并重新打线，测线仪 8 芯全通，千兆协商正常。",
+    "followUps": [
+      {
+        "ts": "2026-11-15T09:15:00",
+        "by": "肖致文",
+        "channel": "student",
+        "rating": 5,
+        "comment": "网口修好后网速很稳"
+      }
+    ],
+    "studentId": "225609307"
   },
   {
-    "id": 11, "no": "GX20261115001",
-    "studentName": "卫蓝", "phone": "13812340011", "className": "网络231班",
-    "buildingId": "D4", "building": "4号宿舍楼", "room": "207",
-    "faultType": "speed", "title": "视频通话卡顿严重",
+    "id": 11,
+    "no": "GX20261115001",
+    "studentName": "韩佳月",
+    "phone": "13773213031",
+    "className": "计算机223班",
+    "buildingId": "F1",
+    "building": "女生宿舍楼",
+    "room": "207",
+    "faultType": "speed",
+    "title": "视频通话卡顿严重",
     "desc": "和家人视频通话经常卡住马赛克，测速下载正常但上传很慢。",
-    "status": "assigned", "priority": "normal",
-    "createdAt": "2026-11-15T20:45:00", "updatedAt": "2026-11-15T21:00:00",
-    "assignee": "王工",
+    "status": "assigned",
+    "priority": "normal",
+    "createdAt": "2026-11-15T20:45:00",
+    "updatedAt": "2026-11-15T21:00:00",
+    "assignee": "周晓峰",
     "logs": [
-      { "ts": "2026-11-15T20:45:00", "actor": "卫蓝", "action": "提交工单", "note": "通过门户在线报修" },
-      { "ts": "2026-11-15T21:00:00", "actor": "网络中心管理员", "action": "派单", "note": "指派给 王工（带宽策略）" }
+      {
+        "ts": "2026-11-15T20:45:00",
+        "actor": "韩佳月",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-15T21:11:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 周晓峰（带宽策略）"
+      }
     ],
     "resolution": "",
-    "followUps": []
+    "followUps": [],
+    "studentId": "225609303"
   },
   {
-    "id": 12, "no": "GX20261116001",
-    "studentName": "蒋林", "phone": "13812345678", "className": "计算机223班",
-    "buildingId": "D6", "building": "6号宿舍楼", "room": "415",
-    "faultType": "wifi", "title": "WiFi连接提示密码错误",
+    "id": 12,
+    "no": "GX20261116001",
+    "studentName": "郑月月",
+    "phone": "13773213121",
+    "className": "计算机223班",
+    "buildingId": "F1",
+    "building": "女生宿舍楼",
+    "room": "415",
+    "faultType": "wifi",
+    "title": "WiFi连接提示密码错误",
     "desc": "明明输入的是正确密码，手机却提示密码错误无法连接，室友的却能连上。",
-    "status": "pending", "priority": "normal",
-    "createdAt": "2026-11-16T21:30:00", "updatedAt": "2026-11-16T21:30:00",
-    "assignee": "",
+    "status": "closed",
+    "priority": "normal",
+    "createdAt": "2026-11-16T21:30:00",
+    "updatedAt": "2026-11-17T12:10:00",
+    "assignee": "周晓峰",
     "logs": [
-      { "ts": "2026-11-16T21:30:00", "actor": "蒋林", "action": "提交工单", "note": "通过门户在线报修" }
+      {
+        "ts": "2026-11-16T21:30:00",
+        "actor": "郑月月",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-16T22:01:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 周晓峰"
+      },
+      {
+        "ts": "2026-11-17T08:40:00",
+        "actor": "周晓峰",
+        "action": "开始处理",
+        "note": "已到达宿舍现场检测"
+      },
+      {
+        "ts": "2026-11-17T09:20:00",
+        "actor": "周晓峰",
+        "action": "标记解决",
+        "note": "协助重置校园网认证密码并清理终端缓存凭证，WiFi 认证恢复正常。"
+      },
+      {
+        "ts": "2026-11-17T12:10:00",
+        "actor": "郑月月",
+        "action": "学生回访",
+        "note": "评分5星"
+      },
+      {
+        "ts": "2026-11-17T12:10:00",
+        "actor": "系统",
+        "action": "关闭工单",
+        "note": "回访完成，归档"
+      }
     ],
-    "resolution": "",
-    "followUps": []
+    "resolution": "协助重置校园网认证密码并清理终端缓存凭证，WiFi 认证恢复正常。",
+    "followUps": [
+      {
+        "ts": "2026-11-17T12:10:00",
+        "by": "郑月月",
+        "channel": "student",
+        "rating": 5,
+        "comment": "老师很耐心"
+      }
+    ],
+    "studentId": "225609312"
   },
   {
-    "id": 13, "no": "GX20261117001",
-    "studentName": "沈悦", "phone": "13812340013", "className": "计算机223班",
-    "buildingId": "D3", "building": "3号宿舍楼", "room": "309",
-    "faultType": "cable", "title": "网线插上后整间宿舍没网",
+    "id": 13,
+    "no": "GX20261117001",
+    "studentName": "张耀",
+    "phone": "13951203081",
+    "className": "计算机223班",
+    "buildingId": "M1",
+    "building": "男生宿舍楼",
+    "room": "309",
+    "faultType": "cable",
+    "title": "网线插上后整间宿舍没网",
     "desc": "今天早上开始，宿舍4个人的电脑插网线都上不了网，端口灯也不亮，怀疑是楼层交换机问题。",
-    "status": "pending", "priority": "urgent",
-    "createdAt": "2026-11-17T08:20:00", "updatedAt": "2026-11-17T08:20:00",
+    "status": "pending",
+    "priority": "urgent",
+    "createdAt": "2026-11-17T08:20:00",
+    "updatedAt": "2026-11-17T08:20:00",
     "assignee": "",
     "logs": [
-      { "ts": "2026-11-17T08:20:00", "actor": "沈悦", "action": "提交工单", "note": "通过门户在线报修（紧急）" }
+      {
+        "ts": "2026-11-17T08:20:00",
+        "actor": "张耀",
+        "action": "提交工单",
+        "note": "通过门户在线报修（紧急）"
+      }
     ],
     "resolution": "",
-    "followUps": []
+    "followUps": [],
+    "studentId": "225609308"
   },
   {
-    "id": 14, "no": "GX20261117002",
-    "studentName": "韩雪", "phone": "13812340014", "className": "云计算232班",
-    "buildingId": "D2", "building": "2号宿舍楼", "room": "118",
-    "faultType": "other", "title": "咨询宿舍网口位置与开通",
+    "id": 14,
+    "no": "GX20261117002",
+    "studentName": "蒋俊杰",
+    "phone": "13951203131",
+    "className": "计算机223班",
+    "buildingId": "M1",
+    "building": "男生宿舍楼",
+    "room": "118",
+    "faultType": "other",
+    "title": "咨询宿舍网口位置与开通",
     "desc": "刚搬入宿舍，找不到网口位置，想确认是否需要申请开通有线网络。",
-    "status": "pending", "priority": "normal",
-    "createdAt": "2026-11-17T09:05:00", "updatedAt": "2026-11-17T09:05:00",
-    "assignee": "",
+    "status": "closed",
+    "priority": "normal",
+    "createdAt": "2026-11-17T09:05:00",
+    "updatedAt": "2026-11-17T18:30:00",
+    "assignee": "陈建军",
     "logs": [
-      { "ts": "2026-11-17T09:05:00", "actor": "韩雪", "action": "提交工单", "note": "通过门户在线报修" }
+      {
+        "ts": "2026-11-17T09:05:00",
+        "actor": "蒋俊杰",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-17T09:25:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 陈建军"
+      },
+      {
+        "ts": "2026-11-17T11:20:00",
+        "actor": "陈建军",
+        "action": "开始处理",
+        "note": "已到达宿舍现场检测"
+      },
+      {
+        "ts": "2026-11-17T12:10:00",
+        "actor": "陈建军",
+        "action": "标记解决",
+        "note": "现场核对床位对应端口并已在核心交换机放行该房间 VLAN，插线即可上网。"
+      },
+      {
+        "ts": "2026-11-17T18:30:00",
+        "actor": "蒋俊杰",
+        "action": "学生回访",
+        "note": "评分5星"
+      },
+      {
+        "ts": "2026-11-17T18:30:00",
+        "actor": "系统",
+        "action": "关闭工单",
+        "note": "回访完成，归档"
+      }
     ],
-    "resolution": "",
-    "followUps": []
+    "resolution": "现场核对床位对应端口并已在核心交换机放行该房间 VLAN，插线即可上网。",
+    "followUps": [
+      {
+        "ts": "2026-11-17T18:30:00",
+        "by": "蒋俊杰",
+        "channel": "student",
+        "rating": 5,
+        "comment": "解答很清楚，当场开通"
+      }
+    ],
+    "studentId": "225609313"
+  },
+  {
+    "id": 15,
+    "no": "GX20261102001",
+    "studentName": "高鑫",
+    "phone": "13951203171",
+    "className": "计算机223班",
+    "buildingId": "M1",
+    "building": "男生宿舍楼",
+    "room": "204",
+    "faultType": "wifi",
+    "title": "宿舍靠近阳台区域WiFi信号偏弱",
+    "desc": "阳台附近两张床位信号只有一格，刷网课经常转圈缓冲。",
+    "status": "closed",
+    "priority": "normal",
+    "createdAt": "2026-11-02T09:10:00",
+    "updatedAt": "2026-11-02T15:20:00",
+    "assignee": "林明远",
+    "resolution": "调整走廊面板AP发射功率与5G信道，宿舍内全区域满格覆盖。",
+    "logs": [
+      {
+        "ts": "2026-11-02T09:10:00",
+        "actor": "高鑫",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-02T09:35:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 林明远"
+      },
+      {
+        "ts": "2026-11-02T10:40:00",
+        "actor": "林明远",
+        "action": "标记解决",
+        "note": "调整面板AP功率与信道，信号恢复满格"
+      },
+      {
+        "ts": "2026-11-02T15:20:00",
+        "actor": "高鑫",
+        "action": "学生回访",
+        "note": "评分5星"
+      },
+      {
+        "ts": "2026-11-02T15:20:00",
+        "actor": "系统",
+        "action": "关闭工单",
+        "note": "回访完成，归档"
+      }
+    ],
+    "followUps": [
+      {
+        "ts": "2026-11-02T15:20:00",
+        "by": "高鑫",
+        "channel": "student",
+        "rating": 5,
+        "comment": "信号满格了，看网课很流畅"
+      }
+    ],
+    "studentId": "225609317"
+  },
+  {
+    "id": 16,
+    "no": "GX20261103002",
+    "studentName": "张梦琳",
+    "phone": "13773213161",
+    "className": "计算机223班",
+    "buildingId": "F1",
+    "building": "女生宿舍楼",
+    "room": "412",
+    "faultType": "cable",
+    "title": "书桌下网线接口无法识别网络",
+    "desc": "笔记本插上网线提示未识别的网络，换了室友网线也不行。",
+    "status": "closed",
+    "priority": "normal",
+    "createdAt": "2026-11-03T13:20:00",
+    "updatedAt": "2026-11-03T19:00:00",
+    "assignee": "陈建军",
+    "resolution": "排查为弱电箱配线架跳线松脱，重新压接跳线后千兆链路恢复。",
+    "logs": [
+      {
+        "ts": "2026-11-03T13:20:00",
+        "actor": "张梦琳",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-03T13:50:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 陈建军"
+      },
+      {
+        "ts": "2026-11-03T15:10:00",
+        "actor": "陈建军",
+        "action": "标记解决",
+        "note": "重新压接配线架跳线，链路恢复"
+      },
+      {
+        "ts": "2026-11-03T19:00:00",
+        "actor": "张梦琳",
+        "action": "学生回访",
+        "note": "评分5星"
+      },
+      {
+        "ts": "2026-11-03T19:00:00",
+        "actor": "系统",
+        "action": "关闭工单",
+        "note": "回访完成，归档"
+      }
+    ],
+    "followUps": [
+      {
+        "ts": "2026-11-03T19:00:00",
+        "by": "张梦琳",
+        "channel": "student",
+        "rating": 5,
+        "comment": "下午就修好了，效率很高"
+      }
+    ],
+    "studentId": "225609316"
+  },
+  {
+    "id": 17,
+    "no": "GX20261105002",
+    "studentName": "陈学恺",
+    "phone": "13951203251",
+    "className": "计算机223班",
+    "buildingId": "M1",
+    "building": "男生宿舍楼",
+    "room": "508",
+    "faultType": "auth",
+    "title": "电脑端弹出认证页后点击登录无反应",
+    "desc": "浏览器打开认证页面能加载出来，但点登录按钮一直转圈。",
+    "status": "closed",
+    "priority": "normal",
+    "createdAt": "2026-11-05T16:10:00",
+    "updatedAt": "2026-11-05T20:15:00",
+    "assignee": "周晓峰",
+    "resolution": "清理异常在线会话并关闭系统代理设置后，认证登录秒过。",
+    "logs": [
+      {
+        "ts": "2026-11-05T16:10:00",
+        "actor": "陈学恺",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-05T16:45:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 周晓峰"
+      },
+      {
+        "ts": "2026-11-05T17:15:00",
+        "actor": "周晓峰",
+        "action": "标记解决",
+        "note": "清理异常会话并关闭代理，恢复正常"
+      },
+      {
+        "ts": "2026-11-05T20:15:00",
+        "actor": "陈学恺",
+        "action": "学生回访",
+        "note": "评分5星"
+      },
+      {
+        "ts": "2026-11-05T20:15:00",
+        "actor": "系统",
+        "action": "关闭工单",
+        "note": "回访完成，归档"
+      }
+    ],
+    "followUps": [
+      {
+        "ts": "2026-11-05T20:15:00",
+        "by": "陈学恺",
+        "channel": "student",
+        "rating": 5,
+        "comment": "原来是代理软件导致的，感谢"
+      }
+    ],
+    "studentId": "225609325"
+  },
+  {
+    "id": 18,
+    "no": "GX20261107001",
+    "studentName": "朱月馨",
+    "phone": "13773213181",
+    "className": "计算机223班",
+    "buildingId": "F1",
+    "building": "女生宿舍楼",
+    "room": "215",
+    "faultType": "speed",
+    "title": "晚上九点后宿舍下载速度掉到1Mbps以下",
+    "desc": "白天下载正常，一到晚上九点左右网页打开都要等很久。",
+    "status": "closed",
+    "priority": "normal",
+    "createdAt": "2026-11-07T21:15:00",
+    "updatedAt": "2026-11-08T14:00:00",
+    "assignee": "林明远",
+    "resolution": "优化女生宿舍楼2层接入交换机QoS限流策略并排查同层P2P占用，晚高峰恢复正常。",
+    "logs": [
+      {
+        "ts": "2026-11-07T21:15:00",
+        "actor": "朱月馨",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-07T21:34:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 林明远"
+      },
+      {
+        "ts": "2026-11-08T10:20:00",
+        "actor": "林明远",
+        "action": "标记解决",
+        "note": "优化2层QoS策略，晚高峰速率恢复"
+      },
+      {
+        "ts": "2026-11-08T14:00:00",
+        "actor": "朱月馨",
+        "action": "学生回访",
+        "note": "评分4星"
+      },
+      {
+        "ts": "2026-11-08T14:00:00",
+        "actor": "系统",
+        "action": "关闭工单",
+        "note": "回访完成，归档"
+      }
+    ],
+    "followUps": [
+      {
+        "ts": "2026-11-08T14:00:00",
+        "by": "朱月馨",
+        "channel": "student",
+        "rating": 4,
+        "comment": "现在晚上看视频基本不卡了"
+      }
+    ],
+    "studentId": "225609318"
+  },
+  {
+    "id": 19,
+    "no": "GX20261109001",
+    "studentName": "王子昂",
+    "phone": "13951203291",
+    "className": "计算机223班",
+    "buildingId": "M1",
+    "building": "男生宿舍楼",
+    "room": "318",
+    "faultType": "port",
+    "title": "3号床墙面网口面板松动脱落",
+    "desc": "插拔网线时整个面板晃动厉害，里面模块也有点接触不良。",
+    "status": "closed",
+    "priority": "normal",
+    "createdAt": "2026-11-09T11:05:00",
+    "updatedAt": "2026-11-09T17:30:00",
+    "assignee": "陈建军",
+    "resolution": "更换全新86型双口网络面板并紧固底盒螺丝，双口测通正常。",
+    "logs": [
+      {
+        "ts": "2026-11-09T11:05:00",
+        "actor": "王子昂",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-09T11:29:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 陈建军"
+      },
+      {
+        "ts": "2026-11-09T14:15:00",
+        "actor": "陈建军",
+        "action": "标记解决",
+        "note": "更换86型面板并紧固底盒"
+      },
+      {
+        "ts": "2026-11-09T17:30:00",
+        "actor": "王子昂",
+        "action": "学生回访",
+        "note": "评分5星"
+      },
+      {
+        "ts": "2026-11-09T17:30:00",
+        "actor": "系统",
+        "action": "关闭工单",
+        "note": "回访完成，归档"
+      }
+    ],
+    "followUps": [
+      {
+        "ts": "2026-11-09T17:30:00",
+        "by": "王子昂",
+        "channel": "student",
+        "rating": 5,
+        "comment": "新面板很牢固"
+      }
+    ],
+    "studentId": "225609329"
+  },
+  {
+    "id": 20,
+    "no": "GX20261111002",
+    "studentName": "李璐",
+    "phone": "13773213221",
+    "className": "计算机223班",
+    "buildingId": "F1",
+    "building": "女生宿舍楼",
+    "room": "506",
+    "faultType": "wifi",
+    "title": "平板连上ZX-Dorm后提示无互联网连接",
+    "desc": "手机能正常上网，但平板连同一个WiFi一直提示无互联网。",
+    "status": "closed",
+    "priority": "normal",
+    "createdAt": "2026-11-11T14:30:00",
+    "updatedAt": "2026-11-11T19:45:00",
+    "assignee": "周晓峰",
+    "resolution": "指导关闭平板私有无线局域网地址并重新获取DHCP，上网恢复正常。",
+    "logs": [
+      {
+        "ts": "2026-11-11T14:30:00",
+        "actor": "李璐",
+        "action": "提交工单",
+        "note": "通过门户在线报修"
+      },
+      {
+        "ts": "2026-11-11T14:59:00",
+        "actor": "网络中心管理员",
+        "action": "派单",
+        "note": "指派给 周晓峰"
+      },
+      {
+        "ts": "2026-11-11T15:40:00",
+        "actor": "周晓峰",
+        "action": "标记解决",
+        "note": "关闭随机MAC并重新获取IP，已恢复"
+      },
+      {
+        "ts": "2026-11-11T19:45:00",
+        "actor": "李璐",
+        "action": "学生回访",
+        "note": "评分5星"
+      },
+      {
+        "ts": "2026-11-11T19:45:00",
+        "actor": "系统",
+        "action": "关闭工单",
+        "note": "回访完成，归档"
+      }
+    ],
+    "followUps": [
+      {
+        "ts": "2026-11-11T19:45:00",
+        "by": "李璐",
+        "channel": "student",
+        "rating": 5,
+        "comment": "顺利连上了，谢谢网管老师"
+      }
+    ],
+    "studentId": "225609322"
   }
 ]

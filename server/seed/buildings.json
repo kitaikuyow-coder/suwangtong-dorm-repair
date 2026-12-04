@@ -1,8 +1,38 @@
 [
-  { "id": "D1", "name": "1号宿舍楼", "gender": "男", "floors": 6, "rooms": 120, "apCount": 24, "switchCount": 6, "status": "normal", "online": 99.2, "latency": 11, "loss": 0.1, "x": 90, "y": 90, "w": 170, "h": 120, "note": "男生宿舍，网络运行正常" },
-  { "id": "D2", "name": "2号宿舍楼", "gender": "男", "floors": 6, "rooms": 120, "apCount": 24, "switchCount": 6, "status": "normal", "online": 98.8, "latency": 12, "loss": 0.2, "x": 320, "y": 90, "w": 170, "h": 120, "note": "男生宿舍，网络运行正常" },
-  { "id": "D3", "name": "3号宿舍楼", "gender": "男", "floors": 6, "rooms": 120, "apCount": 24, "switchCount": 6, "status": "warning", "online": 91.5, "latency": 28, "loss": 1.8, "x": 550, "y": 90, "w": 170, "h": 120, "note": "2楼走廊AP供电故障，工单处理中" },
-  { "id": "D4", "name": "4号宿舍楼", "gender": "女", "floors": 6, "rooms": 120, "apCount": 24, "switchCount": 6, "status": "normal", "online": 99.0, "latency": 10, "loss": 0.1, "x": 90, "y": 390, "w": 170, "h": 120, "note": "女生宿舍，网络运行正常" },
-  { "id": "D5", "name": "5号宿舍楼", "gender": "女", "floors": 6, "rooms": 120, "apCount": 24, "switchCount": 6, "status": "fault", "online": 76.3, "latency": 65, "loss": 6.5, "x": 320, "y": 390, "w": 170, "h": 120, "note": "汇聚交换机上联抖动，正在抢修" },
-  { "id": "D6", "name": "6号宿舍楼", "gender": "女", "floors": 6, "rooms": 120, "apCount": 24, "switchCount": 6, "status": "normal", "online": 98.5, "latency": 13, "loss": 0.3, "x": 550, "y": 390, "w": 170, "h": 120, "note": "女生宿舍，网络运行正常" }
+  {
+    "id": "M1",
+    "name": "男生宿舍楼",
+    "gender": "男",
+    "floors": 6,
+    "rooms": 120,
+    "apCount": 24,
+    "switchCount": 6,
+    "status": "normal",
+    "online": 99.2,
+    "latency": 11,
+    "loss": 0.1,
+    "x": 110,
+    "y": 100,
+    "w": 380,
+    "h": 165,
+    "note": "男生宿舍楼，有线与无线网络整体运行正常"
+  },
+  {
+    "id": "F1",
+    "name": "女生宿舍楼",
+    "gender": "女",
+    "floors": 6,
+    "rooms": 120,
+    "apCount": 24,
+    "switchCount": 6,
+    "status": "warning",
+    "online": 94.6,
+    "latency": 24,
+    "loss": 1.2,
+    "x": 110,
+    "y": 355,
+    "w": 380,
+    "h": 165,
+    "note": "3楼西侧走廊AP信号偏弱告警，网管已派单排查"
+  }
 ]

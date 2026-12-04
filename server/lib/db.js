@@ -62,7 +62,7 @@ class Database {
     // 楼栋、网络拓扑、链路、VLAN 均为"种子即真源"的展示数据（不经 CMS 编辑），
     // 每次启动都以种子刷新，调整布局后重启即生效。工单/公告等业务数据则持久保留。
     try {
-      for (const name of ['buildings', 'netNodes', 'netLinks', 'vlans']) {
+      for (const name of ['buildings', 'netNodes', 'netLinks', 'vlans', 'studentRegistry', 'technicians']) {
         this.data[name] = JSON.parse(fs.readFileSync(path.join(SEED_DIR, name + '.json'), 'utf8'));
       }
       if (this.data.meta.version < 6) {
@@ -123,12 +123,22 @@ class Database {
     this.saveNow();
   }
 
-  /** 原子写入：先写临时文件再重命名，规避写一半损坏 */
+  /** 原子写入：先写临时文件再重命名，规避写一半损坏；兼容 Windows 短暂文件锁 */
   saveNow() {
     this.dirty = true;
+    const payload = JSON.stringify(this.data, null, 2);
     const tmp = DB_FILE + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2));
-    fs.renameSync(tmp, DB_FILE);
+    fs.writeFileSync(tmp, payload);
+    try {
+      fs.renameSync(tmp, DB_FILE);
+    } catch (e) {
+      if (e && (e.code === 'EPERM' || e.code === 'EBUSY')) {
+        fs.writeFileSync(DB_FILE, payload);
+        try { fs.unlinkSync(tmp); } catch { /* ignore */ }
+      } else {
+        throw e;
+      }
+    }
     this.dirty = false;
   }
 

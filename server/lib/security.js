@@ -1,6 +1,6 @@
 'use strict';
 /**
- * 云枢苏匠 · WAF 规则引擎（【匠心·强技】核心演示件）
+ * 宿网通 · WAF 规则引擎（【匠心·强技】核心演示件）
  * 教学用模拟实现：SQL 注入 / XSS 特征检测 + 输出净化。
  * 规则表同时暴露给前端展示，可作为"防火墙规则触发"演示素材。
  */
@@ -41,15 +41,14 @@ function scanAll(text) {
 }
 
 /**
- * 输出净化（【仁心·修身】：对入库内容做转义，杜绝存储型 XSS）
+ * 入库净化（【仁心·修身】：前端 Vue 文本插值已默认防 XSS，后端仅剔除控制字符并全角化尖括号，
+ * 既纵深防御存储型 XSS，又避免 &、引号等正常字符在页面上出现 &amp; 双重转义）
  */
 function sanitize(str) {
   return String(str == null ? '' : str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+    .replace(/</g, '＜')
+    .replace(/>/g, '＞');
 }
 
 module.exports = { RULES, scan, scanAll, sanitize };

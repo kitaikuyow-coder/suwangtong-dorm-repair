@@ -52,6 +52,33 @@ function deleteSession(req, url) {
   if (token) sessions.delete(token);
 }
 
+/* ---------------- 学生实名会话管理（独立于管理员会话，24h TTL） ---------------- */
+const studentSessions = new Map(); // token -> { studentId, expires }
+const STUDENT_TTL = 24 * 60 * 60 * 1000;
+
+function issueStudentToken(stu) {
+  for (const [k, v] of studentSessions) if (v.expires < Date.now()) studentSessions.delete(k);
+  const token = 'stu_' + crypto.randomBytes(24).toString('hex');
+  studentSessions.set(token, { studentId: stu.studentId, expires: Date.now() + STUDENT_TTL });
+  return token;
+}
+
+function getStudent(req, url) {
+  const token = String(req.headers['x-student-token'] || url.searchParams.get('studentToken') || '').trim();
+  if (!token) return null;
+  const s = studentSessions.get(token);
+  if (!s || s.expires < Date.now()) {
+    studentSessions.delete(token);
+    return null;
+  }
+  return (db.data.students || []).find(x => x.studentId === s.studentId) || null;
+}
+
+function deleteStudentSession(req, url) {
+  const token = String(req.headers['x-student-token'] || url.searchParams.get('studentToken') || '').trim();
+  if (token) studentSessions.delete(token);
+}
+
 /* --------------- 登录限流（弱口令爆破防护 ·【恒心】可靠性演示） --------------- */
 const loginFails = new Map(); // key -> { fails, lockedUntil }
 function recordLoginFail(key) {
@@ -80,10 +107,12 @@ const router = new Router();
 const ctxBase = {
   db, sha256, WAF, json,
   issueToken, getUser, deleteSession,
+  issueStudentToken, getStudent, deleteStudentSession,
   recordLoginFail, loginLimiter, clearLoginFails,
 };
 
 require('./routes/auth')(router, ctxBase);
+require('./routes/studentAuth')(router, ctxBase);
 require('./routes/tickets')(router, ctxBase);
 require('./routes/content')(router, ctxBase);
 require('./routes/buildings')(router, ctxBase);
@@ -105,9 +134,30 @@ function json(res, code, payload) {
 }
 
 function clientIp(req) {
-  return (req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown')
+  return String(req.socket.remoteAddress || 'unknown')
     .replace('::ffff:', '').replace('::1', '127.0.0.1');
 }
+
+function redactPayload(obj) {
+  if (!obj || typeof obj !== 'object') return obj;
+  if (Array.isArray(obj)) return obj.map(redactPayload);
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (/password|idcard|secret|token/i.test(k)) out[k] = '***';
+    else out[k] = (v && typeof v === 'object') ? redactPayload(v) : v;
+  }
+  return out;
+}
+
+const POLL_GET_PATHS = new Set([
+  '/api/network/topology',
+  '/api/network/health',
+  '/api/buildings',
+  '/api/tickets/stats/summary',
+  '/api/security/events',
+  '/api/security/radar',
+  '/api/duty-roster',
+]);
 
 /* ---------------------------- 静态资源托管 ---------------------------- */
 const MIME = {
@@ -128,13 +178,13 @@ function serveStatic(req, res, pathname) {
   if (rel === '/admin') rel = '/admin.html';
   if (rel === '/noc') rel = '/noc.html';
   const file = path.normalize(path.join(PUBLIC_DIR, rel));
-  if (!file.startsWith(PUBLIC_DIR)) {
+  if (file !== PUBLIC_DIR && !file.startsWith(PUBLIC_DIR + path.sep)) {
     res.writeHead(403); res.end('Forbidden');
     return;
   }
   // 协商缓存：文件变更即刻生效（开发/答辩改稿友好），未变更返回 304
   fs.stat(file, (err, st) => {
-    if (err) {
+    if (err || st.isDirectory()) {
       res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end('<meta charset="utf-8"><body style="font-family:sans-serif;background:#F9F8F4;color:#1F2D3D;display:grid;place-items:center;height:100vh"><div><h1 style="font-size:56px;margin:0">404</h1><p>页面不存在，请从 <a href="/">门户首页</a> 重新进入。</p></div></body>');
       return;
@@ -188,6 +238,7 @@ async function handleApi(req, res, url, pathname, started) {
   if (method !== 'GET') {
     const hit = WAF.scanAll(body ? JSON.stringify(body) : '') || WAF.scanAll(url.search || '');
     if (hit) {
+      const safeBody = body ? JSON.stringify(redactPayload(body)) : '';
       db.data.securityEvents.unshift({
         id: db.nextId('securityEvents'),
         ts: new Date().toISOString(),
@@ -197,9 +248,10 @@ async function handleApi(req, res, url, pathname, started) {
         severity: hit.severity,
         sourceIp: ip,
         target: pathname,
-        payload: String(body ? JSON.stringify(body) : url.search).slice(0, 200),
+        payload: String(safeBody || url.search).slice(0, 200),
         action: 'blocked',
       });
+      if (db.data.securityEvents.length > 500) db.data.securityEvents.length = 500;
       db.save();
       return json(res, 403, {
         ok: false,
@@ -218,6 +270,9 @@ async function handleApi(req, res, url, pathname, started) {
   if (matched.route.auth && !user) {
     return json(res, 401, { ok: false, error: '未登录或会话已过期，请重新登录' });
   }
+  if (matched.route.roles && (!user || !matched.route.roles.includes(user.role))) {
+    return json(res, 403, { ok: false, error: '权限不足：仅管理员可执行此操作' });
+  }
 
   // 4) 执行控制器
   const ctx = {
@@ -228,20 +283,24 @@ async function handleApi(req, res, url, pathname, started) {
   };
   await matched.route.handler(ctx);
 
-  // 5) 审计日志（【恒心·砺学】：全请求状态追踪；剔除 token 防止凭据入日志）
-  const safeSearch = new URLSearchParams(url.search);
-  safeSearch.delete('token');
-  const qs = safeSearch.toString();
-  db.pushAudit({
-    id: db.nextId('auditLogs'),
-    ts: new Date().toISOString(),
-    user: user ? user.username : 'guest',
-    method,
-    path: pathname + (qs ? '?' + qs : ''),
-    status: res.statusCode,
-    ms: Date.now() - started,
-    ip,
-  });
+  // 5) 审计日志（【恒心·砺学】：剔除凭据；跳过高频只读轮询以防磁盘频繁同步覆写）
+  if (!(method === 'GET' && POLL_GET_PATHS.has(pathname) && res.statusCode < 400)) {
+    const safeSearch = new URLSearchParams(url.search);
+    safeSearch.delete('token');
+    safeSearch.delete('studentToken');
+    const qs = safeSearch.toString();
+    const stu = getStudent(req, url);
+    db.pushAudit({
+      id: db.nextId('auditLogs'),
+      ts: new Date().toISOString(),
+      user: user ? user.username : (stu ? `stu:${stu.studentId}` : 'guest'),
+      method,
+      path: pathname + (qs ? '?' + qs : ''),
+      status: res.statusCode,
+      ms: Date.now() - started,
+      ip,
+    });
+  }
 }
 
 /* -------------------------------- 启动 -------------------------------- */

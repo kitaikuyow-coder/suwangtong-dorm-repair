@@ -43,7 +43,7 @@ module.exports = function register(router, ctx) {
     return json(c.res, 200, { ok: true, data: { list, total: list.length } });
   });
 
-  router.post('/api/announcements', { auth: true }, (c) => {
+  router.post('/api/announcements', { auth: true, roles: ['admin'] }, (c) => {
     const b = c.body || {};
     const title = clean(String(b.title || '').trim());
     const body = clean(String(b.body || '').trim());
@@ -57,7 +57,7 @@ module.exports = function register(router, ctx) {
     return json(c.res, 200, { ok: true, data: row });
   });
 
-  router.delete('/api/announcements/:id', { auth: true }, (c) => {
+  router.delete('/api/announcements/:id', { auth: true, roles: ['admin'] }, (c) => {
     const arr = db.data.announcements || [];
     const i = arr.findIndex(x => String(x.id) === String(c.params.id));
     if (i < 0) return json(c.res, 404, { ok: false, error: '公告不存在' });
@@ -89,5 +89,27 @@ module.exports = function register(router, ctx) {
   /* ---- 维修网管名录（派单下拉用）---- */
   router.get('/api/technicians', { auth: true }, (c) => {
     return json(c.res, 200, { ok: true, data: { list: db.data.technicians || [] } });
+  });
+
+  /* ---- 今日值班老师与维护团队（实时聚合工单接单状态）---- */
+  router.get('/api/duty-roster', (c) => {
+    const statusLabel = { pending: '待派单', assigned: '已派单', processing: '处理中', resolved: '已解决', closed: '已关闭' };
+    const tickets = db.data.tickets || [];
+    const list = (db.data.technicians || []).map(tech => {
+      const mine = tickets.filter(t => t.assignee === tech.name);
+      const active = mine.filter(t => !['resolved', 'closed'].includes(t.status))
+        .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      const doneCount = mine.filter(t => ['resolved', 'closed'].includes(t.status)).length;
+      const top = active[0];
+      return {
+        ...tech,
+        activeCount: active.length,
+        doneCount,
+        status: active.length ? 'busy' : 'standby',
+        statusText: active.length ? '已接单' : '值班待命',
+        currentTicket: top ? `已接工单：${top.no}（${statusLabel[top.status] || top.status}）` : '暂无在办工单',
+      };
+    });
+    return json(c.res, 200, { ok: true, data: { list } });
   });
 };

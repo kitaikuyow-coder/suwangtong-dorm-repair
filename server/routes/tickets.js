@@ -1,8 +1,8 @@
 'use strict';
 /**
  * 宿网通 · 工单路由（系统核心）
- * 学生侧：在线提交 / 手机号查我的工单 / 工单详情 / 回访评价（无需登录）
- * 管理侧：列表筛选 / 详情 / 派单 / 进展 / 解决 / 关闭（需登录）
+ * 学生侧：实名登录在线提交 / 查看我的工单 / 回访评价
+ * 管理侧：列表筛选 / 详情 / 抢单 / 派单 / 进展 / 解决 / 关闭（需登录 + RBAC）
  * 工单流转：pending 待派单 → assigned 已派单 → processing 处理中 → resolved 已解决 → closed 已关闭
  */
 
@@ -102,13 +102,23 @@ module.exports = function register(router, ctx) {
     return json(c.res, 200, { ok: true, data: { faultTypes: FAULT_TYPES, statuses: STATUSES } });
   });
 
-  /* ---- 学生：我的工单（手机号查询）---- */
+  /* ---- 学生：我的工单（强校验实名登录身份，防止未登录按手机号遍历他人隐私）---- */
   router.get('/api/tickets/mine', (c) => {
-    const phone = String(c.query.phone || '').trim();
-    if (!/^1\d{10}$/.test(phone)) return json(c.res, 400, { ok: false, error: '请输入提交工单时使用的 11 位手机号' });
-    const list = (db.data.tickets || []).filter(t => t.phone === phone)
-      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-    return json(c.res, 200, { ok: true, data: { list, total: list.length } });
+    const stu = c.getStudent(c.req, c.url);
+    if (stu) {
+      const list = (db.data.tickets || [])
+        .filter(t => t.studentId === stu.studentId || t.phone === stu.phone)
+        .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      return json(c.res, 200, { ok: true, data: { list, total: list.length, studentId: stu.studentId } });
+    }
+    if (c.user) {
+      const phone = String(c.query.phone || '').trim();
+      if (!/^1\d{10}$/.test(phone)) return json(c.res, 400, { ok: false, error: '请提供有效的 11 位手机号' });
+      const list = (db.data.tickets || []).filter(t => t.phone === phone)
+        .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      return json(c.res, 200, { ok: true, data: { list, total: list.length } });
+    }
+    return json(c.res, 401, { ok: false, error: '请先登录学生实名账号以查看名下工单' });
   });
 
   /* ---- 学生：工单详情（工单号 + 手机号双重校验）---- */
@@ -136,23 +146,27 @@ module.exports = function register(router, ctx) {
     return json(c.res, 200, { ok: true, data: { ...stats, recent, ts: Date.now() } });
   });
 
-  /* ---- 学生：在线提交工单（无需登录）---- */
+  /* ---- 学生：在线提交工单（需学籍实名登录，身份自动绑定防冒充刷单）---- */
   router.post('/api/tickets', (c) => {
+    const stu = c.getStudent(c.req, c.url);
+    if (!stu) return json(c.res, 401, { ok: false, error: '请先完成学号实名登录后再提交报修' });
+
     const b = c.body || {};
-    const studentName = String(b.studentName || '').trim();
-    const phone = String(b.phone || '').trim();
+    const studentId = stu.studentId;
+    const studentName = stu.name;
+    const phone = stu.phone;
+    const className = stu.className || '计算机223班';
     const buildingId = String(b.buildingId || '').trim();
     const room = String(b.room || '').trim();
     const faultType = String(b.faultType || '').trim();
     const title = String(b.title || '').trim();
     const desc = String(b.desc || '').trim();
-    const className = String(b.className || '').trim();
     const priority = b.priority === 'urgent' ? 'urgent' : 'normal';
-
-    if (studentName.length < 2 || studentName.length > 20) return json(c.res, 400, { ok: false, error: '请填写真实姓名（2-20 字）' });
-    if (!/^1\d{10}$/.test(phone)) return json(c.res, 400, { ok: false, error: '请填写 11 位手机号，用于查询工单进度' });
     const bld = (db.data.buildings || []).find(x => x.id === buildingId);
     if (!bld) return json(c.res, 400, { ok: false, error: '请选择有效的宿舍楼栋' });
+    if (stu.gender && bld.gender && stu.gender !== bld.gender) {
+      return json(c.res, 403, { ok: false, error: `权限拦截：${stu.gender}生实名账号仅可报修${stu.gender}生宿舍楼，不可跨楼栋报修` });
+    }
     if (!room || room.length > 10) return json(c.res, 400, { ok: false, error: '请填写宿舍房间号（如 305）' });
     if (!FAULT_KEYS.includes(faultType)) return json(c.res, 400, { ok: false, error: '请选择故障类型' });
     if (title.length < 4 || title.length > 60) return json(c.res, 400, { ok: false, error: '故障标题需 4-60 字' });
@@ -161,11 +175,18 @@ module.exports = function register(router, ctx) {
     const now = localTs();
     const dayCompact = dayKey(now).replace(/-/g, '');
     const prefix = 'GX' + dayCompact;
-    const seq = (db.data.tickets || []).filter(t => String(t.no).startsWith(prefix)).length + 1;
-    const no = prefix + String(seq).padStart(3, '0');
+    let maxSeq = 0;
+    for (const tk of db.data.tickets || []) {
+      const sNo = String(tk.no || '');
+      if (sNo.startsWith(prefix)) {
+        const n = parseInt(sNo.slice(prefix.length), 10);
+        if (Number.isFinite(n) && n > maxSeq) maxSeq = n;
+      }
+    }
+    const no = prefix + String(maxSeq + 1).padStart(3, '0');
     const id = db.nextId('tickets');
     const ticket = {
-      id, no,
+      id, no, studentId,
       studentName: clean(studentName), phone, className: clean(className),
       buildingId, building: bld.name, room: clean(room),
       faultType, title: clean(title), desc: clean(desc),
@@ -193,7 +214,7 @@ module.exports = function register(router, ctx) {
     if (priority) list = list.filter(t => t.priority === priority);
     if (q) {
       const k = String(q).toLowerCase();
-      list = list.filter(t => [t.no, t.title, t.studentName, t.room, t.building, t.assignee]
+      list = list.filter(t => [t.no, t.studentId, t.title, t.studentName, t.room, t.building, t.assignee]
         .some(v => String(v || '').toLowerCase().includes(k)));
     }
     list.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
@@ -206,6 +227,18 @@ module.exports = function register(router, ctx) {
   router.get('/api/tickets/:id', { auth: true }, (c) => {
     const t = findTicket(c.params.id);
     if (!t) return json(c.res, 404, { ok: false, error: '工单不存在' });
+    return json(c.res, 200, { ok: true, data: t });
+  });
+
+  /* ---- 值班老师/管理员：一键接单（认领待派单工单）---- */
+  router.put('/api/tickets/:id/claim', { auth: true }, (c) => {
+    const t = findTicket(c.params.id);
+    if (!t) return json(c.res, 404, { ok: false, error: '工单不存在' });
+    if (t.status !== 'pending') return json(c.res, 400, { ok: false, error: `该工单当前状态为「${t.status}」，已被其他老师接单或处理中` });
+    t.assignee = c.user.name;
+    t.status = 'assigned';
+    addLog(t, c.user.name, '派单', `${c.user.name} 在值班工作台主动接单`);
+    db.save();
     return json(c.res, 200, { ok: true, data: t });
   });
 
@@ -229,11 +262,14 @@ module.exports = function register(router, ctx) {
     const t = findTicket(c.params.id);
     if (!t) return json(c.res, 404, { ok: false, error: '工单不存在' });
     if (!['assigned', 'processing'].includes(t.status)) return json(c.res, 400, { ok: false, error: `当前状态「${t.status}」不可记录进展` });
+    if (c.user.role !== 'admin' && t.assignee && t.assignee !== c.user.name) {
+      return json(c.res, 403, { ok: false, error: `权限拦截：该工单当前由 ${t.assignee} 负责，仅负责老师或管理员可记录进展` });
+    }
     const note = clean(String((c.body || {}).note || '').trim());
     if (!note) return json(c.res, 400, { ok: false, error: '请填写处理进展说明' });
     const first = t.status === 'assigned';
     t.status = 'processing';
-    addLog(t, t.assignee || c.user.name, first ? '开始处理' : '补充进展', note);
+    addLog(t, c.user.name, first ? '开始处理' : '补充进展', note);
     db.save();
     return json(c.res, 200, { ok: true, data: t });
   });
@@ -243,17 +279,20 @@ module.exports = function register(router, ctx) {
     const t = findTicket(c.params.id);
     if (!t) return json(c.res, 404, { ok: false, error: '工单不存在' });
     if (!['assigned', 'processing'].includes(t.status)) return json(c.res, 400, { ok: false, error: `当前状态「${t.status}」不可标记解决` });
+    if (c.user.role !== 'admin' && t.assignee && t.assignee !== c.user.name) {
+      return json(c.res, 403, { ok: false, error: `权限拦截：该工单当前由 ${t.assignee} 负责，仅负责老师或管理员可标记解决` });
+    }
     const resolution = clean(String((c.body || {}).resolution || '').trim());
     if (resolution.length < 5) return json(c.res, 400, { ok: false, error: '请填写解决方案（至少 5 字），便于回访与知识沉淀' });
     t.resolution = resolution;
     t.status = 'resolved';
-    addLog(t, t.assignee || c.user.name, '标记解决', resolution.slice(0, 60));
+    addLog(t, c.user.name, '标记解决', resolution.slice(0, 60));
     db.save();
     return json(c.res, 200, { ok: true, data: t });
   });
 
   /* ---- 管理：手动关闭（如无效工单）---- */
-  router.put('/api/tickets/:id/close', { auth: true }, (c) => {
+  router.put('/api/tickets/:id/close', { auth: true, roles: ['admin'] }, (c) => {
     const t = findTicket(c.params.id);
     if (!t) return json(c.res, 404, { ok: false, error: '工单不存在' });
     if (t.status === 'closed') return json(c.res, 400, { ok: false, error: '工单已关闭' });
@@ -264,7 +303,7 @@ module.exports = function register(router, ctx) {
     return json(c.res, 200, { ok: true, data: t });
   });
 
-  /* ---- 回访评价：学生（手机号校验）或管理员（登录）---- */
+  /* ---- 回访评价：强校验实名学生本人登录或后台管理员/老师登录 ---- */
   router.post('/api/tickets/:id/followup', (c) => {
     const t = findTicket(c.params.id);
     if (!t) return json(c.res, 404, { ok: false, error: '工单不存在' });
@@ -274,12 +313,16 @@ module.exports = function register(router, ctx) {
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) return json(c.res, 400, { ok: false, error: '请给出 1-5 星评分' });
     const comment = clean(String(b.comment || '').trim()).slice(0, 200);
     let by, channel;
+    const stu = c.getStudent(c.req, c.url);
     if (c.user) {
       by = c.user.name; channel = 'admin';
+    } else if (stu) {
+      if (t.studentId !== stu.studentId && t.phone !== stu.phone) {
+        return json(c.res, 403, { ok: false, error: '身份与工单不匹配，仅工单本人可评价回访' });
+      }
+      by = stu.name; channel = 'student';
     } else {
-      const phone = String(b.phone || '').trim();
-      if (phone !== t.phone) return json(c.res, 403, { ok: false, error: '手机号与工单不匹配，无法回访' });
-      by = t.studentName; channel = 'student';
+      return json(c.res, 401, { ok: false, error: '请先登录对应学生实名账号后再提交回访评价' });
     }
     const now = localTs();
     t.followUps = t.followUps || [];

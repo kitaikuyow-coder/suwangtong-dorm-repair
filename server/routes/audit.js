@@ -6,7 +6,7 @@
 module.exports = function register(router, ctx) {
   const { db, json } = ctx;
 
-  router.get('/api/audit', { auth: true }, (c) => {
+  router.get('/api/audit', { auth: true, roles: ['admin'] }, (c) => {
     const { q, user, page = '1', pageSize = '20' } = c.query;
     let rows = [...db.data.auditLogs].reverse(); // 最新在前
     if (user) rows = rows.filter(r => r.user === user);
@@ -24,13 +24,21 @@ module.exports = function register(router, ctx) {
     });
   });
 
-  /** 导出：GET /api/audit/export?token=xxx（下载场景以 query 传令牌） */
-  router.get('/api/audit/export', { auth: true }, (c) => {
-    const rows = [...db.data.auditLogs].reverse();
+  /** 导出：GET /api/audit/export?token=xxx（下载场景以 query 传令牌，支持 q/user 过滤与公式注入防护） */
+  router.get('/api/audit/export', { auth: true, roles: ['admin'] }, (c) => {
+    const { q, user } = c.query;
+    let rows = [...db.data.auditLogs].reverse();
+    if (user) rows = rows.filter(r => r.user === user);
+    if (q) rows = rows.filter(r => (r.path + r.method).toLowerCase().includes(q.toLowerCase()));
     const head = '时间,用户,方法,路径,状态码,耗时(ms),来源IP';
+    const csvCell = (v) => {
+      let s = String(v == null ? '' : v);
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
     const lines = rows.map(r =>
-      [r.ts, r.user, r.method, `"${r.path}"`, r.status, r.ms, r.ip]
-        .map(v => String(v == null ? '' : v).replace(/"/g, '""'))
+      [r.ts, r.user, r.method, r.path, r.status, r.ms, r.ip]
+        .map(csvCell)
         .join(',')
     );
     const csv = '\uFEFF' + head + '\n' + lines.join('\n');

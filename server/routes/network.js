@@ -3,12 +3,12 @@
  * 宿网通 · 宿舍网络态势模拟器
  * 对出口/核心/汇聚/接入/无线/认证节点做随机游走仿真：
  * 每 2s 生成一次吞吐量 / 延迟 / 丢包采样，保留 40 个历史点供大屏绘制曲线。
- * 3号楼接入（AP供电故障）与5号楼接入（汇聚上联抖动）持续劣化，与工单/楼栋状态呼应。
+ * 女生宿舍接入（3楼西侧AP信号告警）轻微波动，与工单/楼栋状态呼应。
  */
 
 const state = new Map(); // nodeId -> { throughput, latency, loss, status, history[] }
 let simTimer = null;
-const DEGRADED = new Set(['SW-D3', 'SW-D5']);
+const DEGRADED = new Set(['SW-F1']);
 
 function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
 function capOf(n) { return (Number(n.baseThroughput) || 500) * 2; }
@@ -40,8 +40,10 @@ function tick(db) {
     s.loss = clamp(s.loss + (Math.random() - 0.5) * 0.06, 0, 8);
     if (DEGRADED.has(n.id)) {
       s.status = 'degraded';
-      s.latency = clamp(s.latency + 2, 8, 90);
-      s.loss = clamp(s.loss + 0.3, 0.5, 8);
+      const baseL = Number(n.baseLatency) || 24;
+      const baseP = Number(n.baseLoss) || 1.2;
+      s.latency = clamp(baseL + (Math.random() - 0.35) * 14, Math.max(12, baseL - 6), Math.min(68, baseL + 18));
+      s.loss = clamp(baseP + (Math.random() - 0.35) * 1.4, Math.max(0.4, baseP - 0.5), Math.min(4.5, baseP + 1.6));
     } else if (Math.random() < 0.02) {
       s.status = s.status === 'up' ? 'degraded' : 'up';
     } else if (s.status === 'degraded' && Math.random() < 0.5) {

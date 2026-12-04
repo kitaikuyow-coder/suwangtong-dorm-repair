@@ -1,7 +1,7 @@
 'use strict';
 /**
- * 云枢苏匠 · 微型路由器（零依赖）
- * 支持 /api/news/:id 形式的路径参数与路由级鉴权标记。
+ * 宿网通 · 微型路由器（零依赖）
+ * 支持 /api/tickets/:id 形式的路径参数与路由级鉴权/角色标记。
  */
 class Router {
   constructor() {
@@ -21,6 +21,7 @@ class Router {
       parts: pattern.split('/').filter(Boolean),
       handler,
       auth: !!opts.auth,
+      roles: Array.isArray(opts.roles) && opts.roles.length ? opts.roles : null,
     });
   }
 

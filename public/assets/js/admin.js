@@ -14,7 +14,7 @@ const FAULT = { wifi: 'WiFi故障', cable: '网线故障', port: '墙面端口',
 const TYPE_NAMES = {
   router: '路由器', security: '安全设备', core: '核心交换', agg: '汇聚交换', access: '接入交换',
   wifi: '无线控制', server: '服务器',
-  sqli: 'SQL 注入', xss: 'XSS 攻击', bruteforce: '爆破防护', scan: '扫描探测', firewall: '防火墙',
+  sqli: 'SQL 注入', xss: 'XSS 攻击', bruteforce: '爆破防护', auth: '学籍实名拦截', scan: '扫描探测', firewall: '防火墙',
 };
 
 createApp({
@@ -37,7 +37,12 @@ createApp({
     const user = ref(null);
     const loginForm = reactive({ username: '', password: '' });
     const loginErr = ref(''), logging = ref(false);
-    function fillDemo() { loginForm.username = 'admin'; loginForm.password = 'admin123'; showToast('已填充演示账号，点击"登录"进入'); }
+    function fillDemo(which = 'admin') {
+      if (which === 'chen') { loginForm.username = 'chen'; loginForm.password = 'duty2026'; showToast('已填充男生宿舍值班老师：陈建军（chen）'); }
+      else if (which === 'zhou') { loginForm.username = 'zhou'; loginForm.password = 'duty2026'; showToast('已填充女生宿舍值班老师：周晓峰（zhou）'); }
+      else if (which === 'duty') { loginForm.username = 'duty'; loginForm.password = 'duty2026'; showToast('已填充带班老师：林明远（duty）'); }
+      else { loginForm.username = 'admin'; loginForm.password = 'admin123'; showToast('已填充管理员账号 admin（全权限）'); }
+    }
     async function doLogin() {
       if (logging.value) return;
       loginErr.value = '';
@@ -71,13 +76,20 @@ createApp({
     }
 
     /* ---------- 菜单 ---------- */
-    const menus = [
+    const adminMenus = [
       { k: 'overview', label: '数据总览' },
       { k: 'tickets', label: '工单管理' },
+      { k: 'students', label: '学籍与账号' },
       { k: 'followup', label: '回访管理' },
       { k: 'announce', label: '公告推送' },
       { k: 'audit', label: '审计日志' },
     ];
+    const teacherMenus = [
+      { k: 'workbench', label: '值班接单台' },
+      { k: 'tickets', label: '全校工单' },
+      { k: 'followup', label: '回访评价' },
+    ];
+    const visibleMenus = computed(() => (user.value && user.value.role === 'admin') ? adminMenus : teacherMenus);
     const section = ref('overview');
 
     /* ---------- 元数据 ---------- */
@@ -103,8 +115,10 @@ createApp({
           pct: stats.total ? Math.round((stats.byStatus[s.key] || 0) / stats.total * 100) : 0,
         }));
         ovEvents.value = events.list;
-        loadHealth();
-        clearInterval(healthTimer); healthTimer = setInterval(loadHealth, 3000);
+        if (section.value === 'overview') {
+          loadHealth();
+          clearInterval(healthTimer); healthTimer = setInterval(loadHealth, 3000);
+        }
       } catch (e) { showToast(e.message, 'err'); }
     }
 
@@ -135,7 +149,8 @@ createApp({
     function setMode(m) { act.mode = act.mode === m ? '' : m; act.note = ''; act.resolution = ''; act.comment = ''; }
     function setStars(n) { act.stars = n; }
     function refreshSection() {
-      if (section.value === 'tickets') loadTickets(tkPage.value);
+      if (section.value === 'workbench') loadWorkbench();
+      else if (section.value === 'tickets') loadTickets(tkPage.value);
       else if (section.value === 'followup') loadFollowup();
       else if (section.value === 'overview') loadOverview();
     }
@@ -202,10 +217,36 @@ createApp({
       } catch (e) { showToast(e.message, 'err'); }
       annPosting.value = false;
     }
+    const delConfirmId = ref(null);
     async function delAnnouncement(a) {
-      if (!confirm(`确定撤回公告《${a.title}》吗？`)) return;
-      try { await api('/api/announcements/' + a.id, { method: 'DELETE' }); showToast('已撤回', 'ok'); loadAnnouncements(); }
+      if (delConfirmId.value !== a.id) {
+        delConfirmId.value = a.id;
+        showToast('再次点击「确认撤回？」即可撤回该公告', '');
+        setTimeout(() => { if (delConfirmId.value === a.id) delConfirmId.value = null; }, 4000);
+        return;
+      }
+      delConfirmId.value = null;
+      try { await api('/api/announcements/' + a.id, { method: 'DELETE' }); showToast('公告已撤回', 'ok'); loadAnnouncements(); }
       catch (e) { showToast(e.message, 'err'); }
+    }
+
+    /* ---------- 学籍与账号 ---------- */
+    const stuFilters = reactive({ q: '', department: 'all', status: 'all' });
+    const stuList = ref([]);
+    const stuMeta = reactive({ totalAll: 43, activeCount: 0, pendingCount: 0, departments: ['信息工程系', '机电工程系', '财经商贸系', '现代服务系'], deptCounts: {} });
+    async function loadStudents() {
+      try {
+        const p = new URLSearchParams({ q: stuFilters.q, department: stuFilters.department, status: stuFilters.status });
+        const data = await api('/api/admin/students?' + p.toString());
+        stuList.value = data.list;
+        Object.assign(stuMeta, { totalAll: data.totalAll, activeCount: data.activeCount, pendingCount: data.pendingCount, departments: data.departments, deptCounts: data.deptCounts });
+      } catch (e) { showToast(e.message, 'err'); }
+    }
+    async function resetStudentPwd(r) {
+      try {
+        await api('/api/admin/students/' + encodeURIComponent(r.studentId) + '/reset-password', { method: 'POST', body: '{}' });
+        showToast(`已将 ${r.name}（${r.studentId}）的密码重置为 123456`, 'ok');
+      } catch (e) { showToast(e.message, 'err'); }
     }
 
     /* ---------- 审计 ---------- */
@@ -223,19 +264,43 @@ createApp({
       showToast('审计日志 CSV 已开始下载', 'ok');
     }
 
+    /* ---------- 值班老师接单工作台 ---------- */
+    const wbAll = ref([]);
+    const wbPending = computed(() => wbAll.value.filter(t => t.status === 'pending'));
+    const wbMineActive = computed(() => wbAll.value.filter(t => user.value && t.assignee === user.value.name && ['assigned', 'processing'].includes(t.status)));
+    const wbMineDone = computed(() => wbAll.value.filter(t => user.value && t.assignee === user.value.name && ['resolved', 'closed'].includes(t.status)));
+    async function loadWorkbench() {
+      try {
+        const data = await api('/api/tickets?pageSize=100');
+        wbAll.value = data.list || [];
+      } catch (e) { showToast(e.message, 'err'); }
+    }
+    async function claimTicket(t) {
+      try {
+        await api('/api/tickets/' + t.id + '/claim', { method: 'PUT', body: '{}' });
+        showToast(`接单成功：${t.no} 已加入你的在办工单`, 'ok');
+        loadWorkbench();
+      } catch (e) { showToast(e.message, 'err'); }
+    }
+
     /* ---------- 切换 / 启动 ---------- */
     function switchSection(k) {
       section.value = k;
       clearInterval(healthTimer); healthTimer = null;
-      if (k === 'overview') loadOverview();
+      if (k === 'workbench') loadWorkbench();
+      else if (k === 'overview') loadOverview();
       else if (k === 'tickets') loadTickets(1);
+      else if (k === 'students') loadStudents();
       else if (k === 'followup') loadFollowup();
       else if (k === 'announce') loadAnnouncements();
       else if (k === 'audit') loadAudit(1);
     }
     async function bootAfterLogin() {
+      const isTeacher = user.value && user.value.role !== 'admin';
+      section.value = isTeacher ? 'workbench' : 'overview';
       try { await loadMeta(); } catch (e) { showToast(e.message, 'err'); }
-      loadOverview();
+      if (isTeacher) loadWorkbench();
+      else loadOverview();
     }
     (async function restore() {
       if (!getToken()) return;
@@ -245,14 +310,16 @@ createApp({
     return {
       toastMsg, toastType, toastShow,
       user, loginForm, loginErr, logging, fillDemo, doLogin, logout,
-      menus, section, switchSection,
+      visibleMenus, section, switchSection,
+      wbPending, wbMineActive, wbMineDone, loadWorkbench, claimTicket,
       fmtTime, statusName, statusClass, faultName, typeName, sevClass,
       ov, statusDist, health, ovEvents,
       faultTypes, statuses, buildings, technicians,
       tkFilters, tkList, tkTotal, tkPage, tkPageSize, loadTickets, resetFilters,
       detail, act, openDetail, closeDetail, setMode, setStars, doAssign, doProgress, doResolve, doClose, doFollowup,
       fuPending, fuRecords,
-      announcements, annForm, annPosting, postAnnouncement, delAnnouncement,
+      announcements, annForm, annPosting, postAnnouncement, delAnnouncement, delConfirmId,
+      stuFilters, stuList, stuMeta, loadStudents, resetStudentPwd,
       auditLogs, auditTotal, auditPage, auditQ, auditUser, loadAudit, exportAudit,
     };
   },

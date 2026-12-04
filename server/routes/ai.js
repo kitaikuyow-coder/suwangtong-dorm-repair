@@ -6,17 +6,18 @@
  */
 
 const STATUS_NAME = { pending: '待派单', assigned: '已派单', processing: '处理中', resolved: '已解决', closed: '已关闭' };
-const CHIPS = ['怎么报修', 'WiFi连不上', '认证页面打不开', '查工单 13812345678', '3号楼网络状态', '响应时限'];
+const CHIPS = ['怎么报修', 'WiFi连不上', '认证页面打不开', '查工单 13812345678', '男生宿舍楼网络状态', '响应时限'];
 
 module.exports = function register(router, ctx) {
   const { db, json } = ctx;
 
   function kbSearch(q) {
+    const ql = q.toLowerCase();
     let best = null, bestScore = 0;
     for (const item of db.data.knowledge || []) {
       let score = 0;
-      for (const k of item.keywords || []) if (q.includes(k)) score += k.length + 1;
-      if (q.includes(item.q)) score += item.q.length + 2;
+      for (const k of item.keywords || []) if (ql.includes(String(k).toLowerCase())) score += k.length + 1;
+      if (ql.includes(String(item.q || '').toLowerCase())) score += item.q.length + 2;
       if (score > bestScore) { bestScore = score; best = item; }
     }
     return bestScore > 0 ? best : null;
@@ -26,22 +27,30 @@ module.exports = function register(router, ctx) {
     const q = String(c.query.q || '').trim();
     if (!q) return json(c.res, 400, { ok: false, error: '请输入问题' });
 
-    /* ① 手机号 → 工单进度 */
+    /* ① 手机号 → 工单进度（登录本人/后台返回完整明细，游客返回脱敏进度概览） */
     const pm = q.match(/1\d{10}/);
     if (pm) {
       const phone = pm[0];
+      const stu = c.getStudent(c.req, c.url);
+      const isOwnerOrStaff = !!(c.user || (stu && stu.phone === phone));
+      const maskedPhone = phone.slice(0, 3) + '****' + phone.slice(-4);
       const list = (db.data.tickets || []).filter(t => t.phone === phone)
         .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
       if (list.length) {
-        const lines = list.map(t => `· ${t.no}「${t.title}」— ${STATUS_NAME[t.status] || t.status}${t.assignee ? '（' + t.assignee + '）' : ''}`);
-        const answer = `查到手机号 ${phone} 名下 ${list.length} 张工单：\n${lines.join('\n')}\n\n在门户「我的工单」输入该手机号可查看完整流转时间线；「已解决」的工单还可以打分回访。`;
+        const lines = list.map(t => isOwnerOrStaff
+          ? `· ${t.no}「${t.title}」— ${STATUS_NAME[t.status] || t.status}${t.assignee ? '（' + t.assignee + '）' : ''}`
+          : `· ${t.no}（${t.building}）— ${STATUS_NAME[t.status] || t.status}`);
+        const tip = isOwnerOrStaff
+          ? '在门户「我的工单」可查看完整流转时间线；「已解决」的工单还可以打分回访。'
+          : '为保护同学隐私，游客模式仅显示脱敏工单状态；请登录对应学号后在「我的工单」查看完整详情与回访。';
+        const answer = `查到手机号 ${maskedPhone} 名下 ${list.length} 张工单：\n${lines.join('\n')}\n\n${tip}`;
         return json(c.res, 200, { ok: true, data: { answer, type: 'ticket', links: [], suggestions: ['怎么报修', '回访评价', '响应时限'] } });
       }
-      return json(c.res, 200, { ok: true, data: { answer: `未查到手机号 ${phone} 名下的工单。可能尚未提交，或提交时用了其他号码。可在「在线报修」新建工单，系统会生成工单号供你跟踪。`, type: 'fallback', links: [], suggestions: ['怎么报修', 'WiFi连不上'] } });
+      return json(c.res, 200, { ok: true, data: { answer: `未查到手机号 ${maskedPhone} 名下的工单。可能尚未提交，或提交时用了其他号码。可在「在线报修」新建工单，系统会生成工单号供你跟踪。`, type: 'fallback', links: [], suggestions: ['怎么报修', 'WiFi连不上'] } });
     }
 
     /* ② 楼栋名 → 网络状态 */
-    const bld = (db.data.buildings || []).find(b => q.includes(b.name) || q.includes(b.name.replace('宿舍', '')));
+    const bld = (db.data.buildings || []).find(b => q.includes(b.name) || q.includes(b.name.replace('楼', '')) || (b.id === 'M1' && /男寝|男生/.test(q)) || (b.id === 'F1' && /女寝|女生/.test(q)));
     if (bld) {
       const open = (db.data.tickets || []).filter(t => t.buildingId === bld.id && !['closed', 'resolved'].includes(t.status)).length;
       const st = bld.status === 'normal' ? '运行正常' : bld.status === 'warning' ? '部分告警' : '故障抢修中';
@@ -59,7 +68,7 @@ module.exports = function register(router, ctx) {
     return json(c.res, 200, {
       ok: true,
       data: {
-        answer: '我是报修助手小宿，可以帮你：查询工单进度（发送手机号）、了解楼栋网络状态（如"3号楼"）、解答 WiFi/网线/认证/网速常见问题。\n\n如果问题紧急，可直接在「在线报修」提交工单并勾选"紧急"，或拨打网络中心热线 0512-58981234。',
+        answer: '我是报修助手小宿，可以帮你：查询工单进度（发送手机号）、了解楼栋网络状态（如"男生宿舍"或"女生宿舍"）、解答 WiFi/网线/认证/网速常见问题。\n\n如果问题紧急，可直接在「在线报修」提交工单并勾选"紧急"，或拨打网络中心热线 0512-58981234。',
         type: 'fallback', links: [], suggestions: CHIPS,
       },
     });
