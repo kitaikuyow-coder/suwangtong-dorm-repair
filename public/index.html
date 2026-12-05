@@ -7,7 +7,7 @@
   <meta name="description" content="宿舍WiFi、网线故障在线报修，工单流转、网管处理、回访评价全程可溯。">
   <link rel="icon" href="/assets/img/site/favicon.ico">
   <link rel="apple-touch-icon" href="/assets/img/site/favicon-64.png">
-  <link rel="stylesheet" href="/assets/css/main.css?v=1.8.8-fd">
+  <link rel="stylesheet" href="/assets/css/main.css?v=1.8.11-fd">
 </head>
 <body>
 <div id="app" v-cloak>
@@ -15,7 +15,7 @@
   <!-- ===================== 顶栏 ===================== -->
   <header class="site-header">
     <a class="brand" href="#home" @click.prevent="go('home')">
-      <img class="brand-seal" src="/assets/img/site/badge.png?v=1.8.8-fd" alt="校徽">
+      <img class="brand-seal" src="/assets/img/site/badge.png?v=1.8.11-fd" alt="校徽">
       <span class="brand-text"><b>宿网通</b><span>校园宿舍网络报修平台</span></span>
     </a>
     <nav class="main-nav">
@@ -45,7 +45,7 @@
     <div class="hero-inner">
       <div class="hero-eyebrow">
         <span>江苏省张家港中等专业学校 · 网络中心</span>
-        <span>Dormitory Network Ticket System / V1.7.4</span>
+        <span>Dormitory Network Ticket System / V1.8.9</span>
       </div>
       <h1 class="hero-title">
         <span class="ln">宿舍网络故障</span>
@@ -100,10 +100,13 @@
         <p class="sec-desc">维护通知、系统升级与用网规范，第一时间知晓。</p>
       </div>
       <div class="ann-list reveal">
-        <div class="ann-card" v-for="a in annList" :key="a.id" @click="openAnn(a)">
+        <div class="ann-card" v-for="a in visibleAnnList" :key="a.id" @click="openAnn(a)">
           <span class="ann-level" :class="a.level">{{ a.level==='important'?'重要':'通知' }}</span>
           <div class="ann-main"><h4>{{ a.title }}</h4><p>{{ a.body }}</p><div class="ann-meta">{{ a.publisher }} · {{ a.ts }}</div></div>
         </div>
+      </div>
+      <div class="ann-more-bar reveal" v-if="annList.length > 3">
+        <button type="button" class="ann-more-btn" @click="annExpanded = !annExpanded">{{ annExpanded ? '收起公告 ↑' : ('查看全部 ' + annList.length + ' 条公告 →') }}</button>
       </div>
     </div>
   </section>
@@ -255,9 +258,31 @@
           <button class="btn btn-sm" v-if="selBuilding.id!=='CENTER'" @click="oneClickReport">一键报修此楼</button>
         </div>
         <div class="map-side glass" v-else>
-          <h4>点击 3D 楼栋查看详情</h4>
-          <div class="ms-sub">左侧三维模型按本校真实方位构建：后排男生宿舍楼（M1）与女生宿舍楼（F1），前左侧图文中心。</div>
-          <div class="ms-note" style="background:rgba(27,55,255,.05)">绿色=正常，琥珀色=部分告警（女生楼 3 楼西侧窗格高亮定位），动态光缆脉冲=实时主干链路。左键拖拽可 360° 旋转，点击楼体即可一键报修。</div>
+          <h4>全校宿舍网络概览</h4>
+          <div class="ms-sub">正常 {{ bldCount.normal }} 栋 · 告警 {{ bldCount.warning }} 栋 · 故障 {{ bldCount.fault }} 栋</div>
+          <div class="ms-mini-list">
+            <div class="ms-mini-item" v-for="b in buildings" :key="b.id" @click="selectBuilding(b)">
+              <div>
+                <b>{{ b.name }}</b>
+                <span>{{ b.live ? b.live.latency : b.latency }}ms · 丢包 {{ b.live ? b.live.loss : b.loss }}%</span>
+              </div>
+              <div class="ms-mini-right">
+                <strong :class="b.status">{{ b.live ? b.live.online : b.online }}%</strong>
+                <span class="st" :class="bldStatusClass(b.status)">{{ bldStatusName(b.status) }}</span>
+              </div>
+            </div>
+            <div class="ms-mini-item" @click="selectCenter()">
+              <div>
+                <b>图文中心</b>
+                <span>核心机房 · 双上联冗余</span>
+              </div>
+              <div class="ms-mini-right">
+                <strong class="normal">100%</strong>
+                <span class="st st-resolved">运行正常</span>
+              </div>
+            </div>
+          </div>
+          <div class="ms-note" style="background:rgba(27,55,255,.04);border-left-color:var(--acc)">点击左侧 3D 楼体或上方条目查看详情并一键报修（左键拖拽可 360° 旋转）。</div>
         </div>
       </div>
     </div>
@@ -273,8 +298,8 @@
       </div>
       <div class="guide-grid reveal">
         <div class="guide-card" v-for="g in guideList" :key="g.id" @click="openGuide(g.id)">
-          <span class="gc-bar" :style="{background:g.color}"></span>
-          <span class="gc-badge" :style="{background:g.color}">{{ g.tag }}</span>
+          <span class="gc-bar"></span>
+          <span class="gc-badge" :class="{ 'is-outline': g.tag !== '自助' }">{{ g.tag }}</span>
           <h4>{{ g.title }}</h4>
           <p>{{ g.summary }}</p>
           <div class="gc-foot"><span>约 {{ g.minutes }} 分钟 · {{ g.quizCount }} 题</span><span class="gc-done" v-if="isGuideDone(g.id)">✓ 已学完</span><span v-else>{{ g.done }} 人打卡</span></div>
@@ -304,7 +329,11 @@
               <div class="c-line" v-else><span class="c-tag" :class="c.tag">{{ tagText(c.tag) }}</span><span>{{ c.text }}</span></div>
             </template>
             <div class="c-line" v-if="diagRunning"><span class="c-tag info">…</span><span>正在诊断</span></div>
-            <div v-if="!diagResult && !diagRunning" style="color:#5C7893">选择故障类型，点击「开始诊断」。</div>
+            <div class="console-idle" v-if="!diagResult && !diagRunning">
+              <div class="c-line"><span class="c-tag ok">就绪</span><span>排障引擎已连接 · 当前场景：{{ (diagTypes.find(d => d.key === diagType) || diagTypes[0]).name }}</span></div>
+              <div class="c-line"><span class="c-tag info">流程</span><span>01 链路检测 → 02 根因定位 → 03 隔离处置 → 04 指标验证</span></div>
+              <div class="c-line"><span class="c-tag info">提示</span><span>点击上方「开始诊断」，实时回放网管四阶段终端输出。</span></div>
+            </div>
           </div>
           <div class="diag-result" v-if="diagResult && !diagRunning">
             <h5>✓ 诊断完成 · 故障已定位并验证</h5>
@@ -577,12 +606,12 @@
   <footer class="site-footer">
     <div class="footer-grid">
       <div class="footer-brand">
-        <img class="footer-badge" src="/assets/img/site/badge.png?v=1.8.8-fd" alt="校徽">
+        <img class="footer-badge" src="/assets/img/site/badge.png?v=1.8.11-fd" alt="校徽">
         <div>
           <b>宿网通 · 校园宿舍网络故障报修工单系统</b>
           <p>江苏省张家港中等专业学校（江苏联合职业技术学院张家港分院）</p>
           <p>{{ summary.facts.center }}</p>
-          <p style="color:#5EC8F8">{{ summary.facts.idea }}</p>
+          <p style="color:#7B96FF">{{ summary.facts.idea }}</p>
         </div>
       </div>
       <div class="footer-col">
@@ -801,7 +830,7 @@
 
 </div>
 
-<script src="/assets/vendor/vue.global.prod.js?v=1.8.8-fd"></script>
-<script src="/assets/js/portal.js?v=1.8.8-fd"></script>
+<script src="/assets/vendor/vue.global.prod.js?v=1.8.11-fd"></script>
+<script src="/assets/js/portal.js?v=1.8.11-fd"></script>
 </body>
 </html>

@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { MysqlStore } = require('./mysqlStore');
 
 const ROOT = path.join(__dirname, '..', '..');
 const DATA_DIR = path.join(ROOT, 'data');
@@ -22,6 +23,70 @@ class Database {
     this.data = {};
     this.dirty = false;
     this._exitHooked = false;
+    this._mysql = null;
+    this.engine = 'json';
+    this.mysqlInfo = null;
+  }
+
+  /** 异步连接 MySQL 8.4 主库（自动建库建表 + 首次迁移 + 启动回载；断库自动降级 JSON 兜底） */
+  async connectMysql() {
+    if (process.env.DB_MODE === 'json') {
+      this.engine = 'json';
+      console.log('[db] 当前配置为纯 JSON 模式（DB_MODE=json）');
+      return this;
+    }
+    const store = new MysqlStore();
+    try {
+      await store.init();
+      const hasData = await store.hasData();
+      if (hasData) {
+        this.data = await store.loadAll(this.data);
+        this._ensure();
+        this._refreshDisplaySeeds();
+        await store.syncAll(this.data);
+        console.log(`[db] 已连接 MySQL ${store.version} (${store.cfg.host}:${store.cfg.port} / ${store.cfg.database}) · 已从 10 张数据表回载数据`);
+      } else {
+        await store.syncAll(this.data);
+        console.log(`[db] 已连接 MySQL ${store.version} (${store.cfg.host}:${store.cfg.port} / ${store.cfg.database}) · 首次自动建表并导入种子数据完成`);
+      }
+      this._mysql = store;
+      this.engine = 'mysql';
+      this.mysqlInfo = {
+        engine: 'mysql',
+        version: store.version,
+        host: `${store.cfg.host}:${store.cfg.port}`,
+        database: store.cfg.database,
+        tables: 10,
+      };
+      this.saveNow(true);
+    } catch (e) {
+      this._mysql = null;
+      this.engine = 'json-fallback';
+      this.mysqlInfo = { engine: 'json-fallback', reason: e.message };
+      console.warn(`[db] MySQL 未连接（${e.message}），已自动降级为本地 JSON 兜底模式`);
+    }
+    return this;
+  }
+
+  _refreshDisplaySeeds() {
+    try {
+      for (const name of ['buildings', 'netNodes', 'netLinks', 'vlans', 'studentRegistry', 'technicians']) {
+        this.data[name] = JSON.parse(fs.readFileSync(path.join(SEED_DIR, name + '.json'), 'utf8'));
+      }
+    } catch { /* ignore */ }
+  }
+
+  async flushMysql() {
+    if (this._mysql && this._mysql.connected) {
+      await this._mysql.flush();
+    }
+  }
+
+  async close() {
+    this.saveNow(true);
+    if (this._mysql) {
+      await this._mysql.close();
+    }
   }
 
   init() {
@@ -123,8 +188,8 @@ class Database {
     this.saveNow();
   }
 
-  /** 原子写入：先写临时文件再重命名，规避写一半损坏；兼容 Windows 短暂文件锁 */
-  saveNow() {
+  /** 原子写入：本地 JSON 快照 + 实时事务同步 MySQL 8.4 */
+  saveNow(skipMysql = false) {
     this.dirty = true;
     const payload = JSON.stringify(this.data, null, 2);
     const tmp = DB_FILE + '.tmp';
@@ -140,6 +205,9 @@ class Database {
       }
     }
     this.dirty = false;
+    if (!skipMysql && this._mysql && this._mysql.connected) {
+      this._mysql.enqueueSync(this.data);
+    }
   }
 
   /** 集合内自增主键（对象型集合如 pledges 返回安全默认 0） */

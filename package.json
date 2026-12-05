@@ -1,0 +1,12 @@
+{
+  "name": "suwangtong",
+  "version": "1.9.0",
+  "description": "宿网通 —— 校园宿舍网络故障报修工单系统（Node.js + MySQL 8.4）",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js"
+  },
+  "dependencies": {
+    "mysql2": "^3.26.1"
+  }
+}

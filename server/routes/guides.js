@@ -7,8 +7,11 @@
 module.exports = function register(router, ctx) {
   const { db, json } = ctx;
 
+  const BASE_GUIDE_STATS = { total: 1316, byGuide: { 1: 418, 2: 286, 3: 364, 4: 248 } };
   function ensureStats() {
-    if (!db.data.guideStats) db.data.guideStats = { total: 0, byGuide: {} };
+    if (!db.data.guideStats || !db.data.guideStats.total) {
+      db.data.guideStats = { total: BASE_GUIDE_STATS.total, byGuide: { ...BASE_GUIDE_STATS.byGuide } };
+    }
     return db.data.guideStats;
   }
 

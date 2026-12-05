@@ -1087,7 +1087,8 @@ createApp({
     }
 
     /* ---------- 公告 ---------- */
-    const annList = ref([]), annModal = reactive({ open: false, data: {} });
+    const annList = ref([]), annExpanded = ref(false), annModal = reactive({ open: false, data: {} });
+    const visibleAnnList = computed(() => annExpanded.value ? annList.value : annList.value.slice(0, 3));
     async function loadAnnouncements() { try { const res = await request('/api/announcements'); annList.value = res.data.list; } catch (e) { /* 静默 */ } }
     function openAnn(a) { annModal.data = a; annModal.open = true; }
 
@@ -1268,7 +1269,7 @@ createApp({
       guideList, learningCount, guide, openGuide, closeGuide, isGuideDone, optClass, chooseAnswer, quizAnsweredAll, quizPassed, resetQuiz,
       diagTypes, diagType, diagSymptom, diagRunning, diagResult, diagConsole, runDiagnose,
       wafRules, secEvents, wafOpen,
-      annList, annModal, openAnn,
+      annList, annExpanded, visibleAnnList, annModal, openAnn,
       pledge, pledgeBusy, signPledge,
       ai, aiChips, aiBodyEl, toggleAi, aiAsk, handleAiLink,
     };

@@ -6,9 +6,9 @@
   <title>宿网通 · 运维管理与值班老师工作台</title>
   <link rel="icon" href="/assets/img/site/favicon.ico">
   <link rel="apple-touch-icon" href="/assets/img/site/favicon-64.png">
-  <link rel="stylesheet" href="/assets/css/main.css?v=1.8.8-fd">
-  <link rel="stylesheet" href="/assets/css/admin.css?v=1.8.8-fd">
-  <script src="/assets/vendor/vue.global.prod.js?v=1.8.8-fd"></script>
+  <link rel="stylesheet" href="/assets/css/main.css?v=1.8.11-fd">
+  <link rel="stylesheet" href="/assets/css/admin.css?v=1.8.11-fd">
+  <script src="/assets/vendor/vue.global.prod.js?v=1.8.11-fd"></script>
 </head>
 <body class="admin-body">
 <div id="app" v-cloak>
@@ -16,7 +16,7 @@
   <!-- ═══════════ 登录页 ═══════════ -->
   <div class="login-stage" v-if="!user">
     <div class="login-card">
-      <img class="brand-seal" src="/assets/img/site/badge.png?v=1.8.8-fd" alt="校徽">
+      <img class="brand-seal" src="/assets/img/site/badge.png?v=1.8.11-fd" alt="校徽">
       <h1>宿网通 · 运维工作台</h1>
       <div class="l-sub">网络中心管理后台 / 值班老师接单处置端</div>
       <div class="field">
@@ -47,7 +47,7 @@
   <div class="admin-shell" v-else>
     <aside class="admin-side">
       <div class="brand">
-        <img class="brand-seal" src="/assets/img/site/badge.png?v=1.8.8-fd" alt="校徽">
+        <img class="brand-seal" src="/assets/img/site/badge.png?v=1.8.11-fd" alt="校徽">
         <div>
           <div class="brand-name">宿网通</div>
           <div class="brand-sub">{{ user.role === 'admin' ? '工单管理中枢' : '值班老师工作台' }}</div>
@@ -58,7 +58,7 @@
           {{ m.label }}
         </button>
       </nav>
-      <div class="side-foot">德技双馨 · 行胜于言<br>小故障不出宿舍，大故障不出楼栋<br>v1.7.4 毕业设计演示</div>
+      <div class="side-foot">德技双馨 · 行胜于言<br>小故障不出宿舍，大故障不出楼栋<br>v1.8.9 毕业设计演示</div>
     </aside>
 
     <main class="admin-main">
@@ -130,10 +130,10 @@
       <template v-if="section === 'overview' && user.role === 'admin'">
         <div class="ov-grid">
           <div class="ov-card"><div class="ov-num">{{ ov.total }}</div><div class="ov-label">累计工单</div></div>
-          <div class="ov-card"><div class="ov-num" style="color:var(--amber)">{{ ov.open }}</div><div class="ov-label">待处理工单</div></div>
-          <div class="ov-card"><div class="ov-num" style="color:var(--cyan)">{{ ov.todayNew }}</div><div class="ov-label">今日新增</div></div>
+          <div class="ov-card"><div class="ov-num" :style="ov.open > 0 ? { color: 'var(--amber)' } : {}">{{ ov.open }}</div><div class="ov-label">待处理工单</div></div>
+          <div class="ov-card"><div class="ov-num">{{ ov.todayNew }}</div><div class="ov-label">今日新增</div></div>
           <div class="ov-card"><div class="ov-num" style="color:var(--green)">{{ ov.resolvedRate }}<small>%</small></div><div class="ov-label">解决率</div></div>
-          <div class="ov-card"><div class="ov-num" style="color:#F59E0B">{{ ov.satisfaction }}<small>分</small></div><div class="ov-label">回访满意度</div></div>
+          <div class="ov-card"><div class="ov-num">{{ ov.satisfaction }}<small>分</small></div><div class="ov-label">回访满意度</div></div>
           <div class="ov-card"><div class="ov-num">{{ ov.avgResponseMin }}<small>min</small></div><div class="ov-label">平均响应</div></div>
         </div>
 
@@ -524,6 +524,6 @@
   <div class="toast" :class="[toastType, { show: toastShow }]">{{ toastMsg }}</div>
 </div>
 
-<script src="/assets/js/admin.js?v=1.8.8-fd"></script>
+<script src="/assets/js/admin.js?v=1.8.11-fd"></script>
 </body>
 </html>

@@ -317,7 +317,10 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (pathname === '/api/health') {
-      return json(res, 200, { ok: true, data: { uptime: Math.round(process.uptime()), ts: Date.now() } });
+      return json(res, 200, {
+        ok: true,
+        data: { uptime: Math.round(process.uptime()), ts: Date.now(), storage: db.mysqlInfo || { engine: db.engine } },
+      });
     }
     if (pathname.startsWith('/api/')) {
       await handleApi(req, res, url, pathname, started);
@@ -340,6 +343,11 @@ function openBrowser(url) {
 function announce() {
   console.log('──────────────────────────────────────────────');
   console.log('  宿网通 · 校园宿舍网络故障报修工单系统');
+  if (db.engine === 'mysql' && db.mysqlInfo) {
+    console.log(`  数据存储：   MySQL ${db.mysqlInfo.version} (${db.mysqlInfo.host} / ${db.mysqlInfo.database})`);
+  } else {
+    console.log('  数据存储：   本地 JSON 兜底模式 (data/db.json)');
+  }
   console.log(`  服务已启动： http://127.0.0.1:${PORT}`);
   console.log(`  学生门户：   http://127.0.0.1:${PORT}/`);
   console.log(`  后台管理：   http://127.0.0.1:${PORT}/admin.html`);
@@ -362,12 +370,16 @@ server.on('error', (err) => {
     process.exit(1);
   }
 });
-server.listen(PORT, announce);
 
-/** 优雅退出：确保数据完整落盘（【恒心】） */
-function shutdown(signal) {
-  console.log(`\n[server] 收到 ${signal}，正在保存数据并退出…`);
-  try { db.saveNow(); } catch (e) { console.error('[db] 落盘失败：', e.message); }
+(async () => {
+  await db.connectMysql();
+  server.listen(PORT, announce);
+})();
+
+/** 优雅退出：确保数据与 MySQL 事务完整落盘（【恒心】） */
+async function shutdown(signal) {
+  console.log(`\n[server] 收到 ${signal}，正在同步数据库并退出…`);
+  try { await db.close(); } catch (e) { console.error('[db] 落盘失败：', e.message); }
   process.exit(0);
 }
 process.on('SIGINT', () => shutdown('SIGINT'));
