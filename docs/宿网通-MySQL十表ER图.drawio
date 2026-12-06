@@ -1,0 +1,331 @@
+<mxfile host="app.diagrams.net" modified="2026-12-04T08:40:00.000Z" agent="SuWangTong-ER-Generator" version="24.7.17" type="device">
+  <diagram id="suwangtong-er" name="宿网通 MySQL 8.4 十表 ER 图">
+    <mxGraphModel dx="1420" dy="880" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title Banner -->
+        <mxCell id="title" value="《宿网通》校园宿舍网络故障报修工单系统 — MySQL 8.4.7（suwangtong）十表 E-R 图" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=20;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="340" y="20" width="900" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="存储引擎：InnoDB  |  字符集：utf8mb4_unicode_ci  |  隐私合规：students 表零明文口令与身份证号（独立加盐 SHA-256 + 掩码）" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=12;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="400" y="56" width="780" height="24" as="geometry" />
+        </mxCell>
+
+        <!-- 1. students -->
+        <mxCell id="tbl_students" value="students（实名注册学生表）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontColor=#1E3A8A;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="280" height="284" as="geometry" />
+        </mxCell>
+        <mxCell id="s_f1" value="PK  id : INT UNSIGNED" style="text;strokeColor=none;fillColor=#EFF6FF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;" vertex="1" parent="tbl_students">
+          <mxGeometry y="28" width="280" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="s_f2" value="UK  student_id : VARCHAR(32)  -- 学号" style="text;strokeColor=none;fillColor=#EFF6FF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;" vertex="1" parent="tbl_students">
+          <mxGeometry y="50" width="280" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="s_f3" value="      name : VARCHAR(64)  -- 姓名" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_students">
+          <mxGeometry y="72" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="s_f4" value="      class_name : VARCHAR(64)  -- 班级" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_students">
+          <mxGeometry y="92" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="s_f5" value="      gender : VARCHAR(8)  -- 性别" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_students">
+          <mxGeometry y="112" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="s_f6" value="FK  building_id : VARCHAR(16)  -- 宿舍楼栋" style="text;strokeColor=none;fillColor=#FEF9C3;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_students">
+          <mxGeometry y="132" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="s_f7" value="IDX phone / phone_mask : VARCHAR(32)" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_students">
+          <mxGeometry y="152" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="s_f8" value="      id_card_mask : VARCHAR(32)  -- 脱敏掩码" style="text;strokeColor=none;fillColor=#ECFDF5;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_students">
+          <mxGeometry y="172" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="s_f9" value="      id_card_hash / id_card_salt (独立加盐)" style="text;strokeColor=none;fillColor=#ECFDF5;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_students">
+          <mxGeometry y="192" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="s_f10" value="      password_hash / password_salt (加盐)" style="text;strokeColor=none;fillColor=#ECFDF5;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_students">
+          <mxGeometry y="212" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="s_f11" value="      created_at : VARCHAR(40)" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_students">
+          <mxGeometry y="232" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="s_f12" value="      extra_json : LONGTEXT" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_students">
+          <mxGeometry y="252" width="280" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- 2. tickets (Center Core) -->
+        <mxCell id="tbl_tickets" value="tickets（报修工单核心表）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#1E3A8A;strokeColor=#1E3A8A;fontColor=#FFFFFF;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="440" y="100" width="320" height="332" as="geometry" />
+        </mxCell>
+        <mxCell id="t_f1" value="PK  id : INT UNSIGNED" style="text;strokeColor=none;fillColor=#EFF6FF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;" vertex="1" parent="tbl_tickets">
+          <mxGeometry y="28" width="320" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="t_f2" value="UK  no : VARCHAR(32)  -- 工单编号 GX..." style="text;strokeColor=none;fillColor=#EFF6FF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;" vertex="1" parent="tbl_tickets">
+          <mxGeometry y="50" width="320" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="t_f3" value="      title : VARCHAR(120)  -- 故障标题" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_tickets">
+          <mxGeometry y="72" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="t_f4" value="FK  building_id : VARCHAR(16)  -- 关联楼栋" style="text;strokeColor=none;fillColor=#FEF9C3;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_tickets">
+          <mxGeometry y="92" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="t_f5" value="      building / room : VARCHAR  -- 楼栋/房间" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_tickets">
+          <mxGeometry y="112" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="t_f6" value="      fault_type / description : VARCHAR / TEXT" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_tickets">
+          <mxGeometry y="132" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="t_f7" value="      priority : VARCHAR(16)  -- normal/urgent" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_tickets">
+          <mxGeometry y="152" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="t_f8" value="IDX status : VARCHAR(16)  -- 五步闭环状态" style="text;strokeColor=none;fillColor=#DBEAFE;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;" vertex="1" parent="tbl_tickets">
+          <mxGeometry y="172" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="t_f9" value="FK  student_id : VARCHAR(32)  -- 关联学生" style="text;strokeColor=none;fillColor=#FEF9C3;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_tickets">
+          <mxGeometry y="192" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="t_f10" value="      student_name / student_phone" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_tickets">
+          <mxGeometry y="212" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="t_f11" value="FK  assignee : VARCHAR(64)  -- 指派网管/老师" style="text;strokeColor=none;fillColor=#FEF9C3;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_tickets">
+          <mxGeometry y="232" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="t_f12" value="      resolution : TEXT  -- 故障解决方案" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_tickets">
+          <mxGeometry y="252" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="t_f13" value="      logs_json : LONGTEXT  -- 流转时间线" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_tickets">
+          <mxGeometry y="272" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="t_f14" value="      followups_json : LONGTEXT  -- 回访评价" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_tickets">
+          <mxGeometry y="292" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="t_f15" value="      created_at / updated_at : VARCHAR(40)" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_tickets">
+          <mxGeometry y="312" width="320" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- 3. buildings -->
+        <mxCell id="tbl_buildings" value="buildings（宿舍楼栋拓扑状态表）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontColor=#1E3A8A;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="440" y="490" width="320" height="232" as="geometry" />
+        </mxCell>
+        <mxCell id="b_f1" value="PK  id : VARCHAR(16)  -- 楼栋编号 M1 / F1" style="text;strokeColor=none;fillColor=#EFF6FF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;" vertex="1" parent="tbl_buildings">
+          <mxGeometry y="28" width="320" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="b_f2" value="      name / gender : VARCHAR  -- 名称/男女栋" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_buildings">
+          <mxGeometry y="50" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="b_f3" value="      floors / rooms : INT  -- 楼层/宿舍间数" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_buildings">
+          <mxGeometry y="70" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="b_f4" value="      ap_count / switch_count : INT  -- AP/交换机" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_buildings">
+          <mxGeometry y="90" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="b_f5" value="      status : VARCHAR(16)  -- normal/warn/down" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_buildings">
+          <mxGeometry y="110" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="b_f6" value="      online_rate : DOUBLE  -- 在线率(%)" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_buildings">
+          <mxGeometry y="130" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="b_f7" value="      latency_ms / loss_rate : DOUBLE" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_buildings">
+          <mxGeometry y="150" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="b_f8" value="      note : VARCHAR(255)  -- 状态说明" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_buildings">
+          <mxGeometry y="170" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="b_f9" value="      extra_json : LONGTEXT  -- 拓扑扩展" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_buildings">
+          <mxGeometry y="190" width="320" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- 4. users -->
+        <mxCell id="tbl_users" value="users（运维后台账号表 · RBAC）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontColor=#1E3A8A;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="880" y="110" width="280" height="192" as="geometry" />
+        </mxCell>
+        <mxCell id="u_f1" value="PK  id : INT UNSIGNED" style="text;strokeColor=none;fillColor=#EFF6FF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;" vertex="1" parent="tbl_users">
+          <mxGeometry y="28" width="280" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="u_f2" value="UK  username : VARCHAR(64)  -- 登录账号" style="text;strokeColor=none;fillColor=#EFF6FF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;" vertex="1" parent="tbl_users">
+          <mxGeometry y="50" width="280" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="u_f3" value="      name : VARCHAR(64)  -- 姓名" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_users">
+          <mxGeometry y="72" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="u_f4" value="      role : VARCHAR(32)  -- admin / teacher" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_users">
+          <mxGeometry y="92" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="u_f5" value="FK  scope_building : VARCHAR(32)  -- 负责楼栋" style="text;strokeColor=none;fillColor=#FEF9C3;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_users">
+          <mxGeometry y="112" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="u_f6" value="      salt / password_hash (加盐哈希)" style="text;strokeColor=none;fillColor=#ECFDF5;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_users">
+          <mxGeometry y="132" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="u_f7" value="      extra_json : LONGTEXT" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_users">
+          <mxGeometry y="152" width="280" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- 5. announcements -->
+        <mxCell id="tbl_announcements" value="announcements（校园网络公告表）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#E0E7FF;strokeColor=#4338CA;fontColor=#312E81;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="110" width="280" height="156" as="geometry" />
+        </mxCell>
+        <mxCell id="an_f1" value="PK  id : INT UNSIGNED" style="text;strokeColor=none;fillColor=#EEF2FF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;" vertex="1" parent="tbl_announcements">
+          <mxGeometry y="28" width="280" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="an_f2" value="      title : VARCHAR(160)  -- 公告标题" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_announcements">
+          <mxGeometry y="50" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="an_f3" value="      body : TEXT  -- 公告正文" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_announcements">
+          <mxGeometry y="70" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="an_f4" value="      level : VARCHAR(16)  -- important/normal" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_announcements">
+          <mxGeometry y="90" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="an_f5" value="      publisher / ts : VARCHAR" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_announcements">
+          <mxGeometry y="110" width="280" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- 6. guides -->
+        <mxCell id="tbl_guides" value="guides（自助排查指南与打卡表）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#E0E7FF;strokeColor=#4338CA;fontColor=#312E81;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="300" width="280" height="176" as="geometry" />
+        </mxCell>
+        <mxCell id="g_f1" value="PK  id : INT UNSIGNED" style="text;strokeColor=none;fillColor=#EEF2FF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;" vertex="1" parent="tbl_guides">
+          <mxGeometry y="28" width="280" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="g_f2" value="      tag : VARCHAR(32)  -- 自助 / 技能" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_guides">
+          <mxGeometry y="50" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="g_f3" value="      title : VARCHAR(120)  -- 指南标题" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_guides">
+          <mxGeometry y="70" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="g_f4" value="      minutes / summary : INT / VARCHAR" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_guides">
+          <mxGeometry y="90" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="g_f5" value="      done_count : INT  -- 累计打卡人数" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_guides">
+          <mxGeometry y="110" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="g_f6" value="      content_json : LONGTEXT  -- 正文与自测题" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_guides">
+          <mxGeometry y="130" width="280" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- 7. pledges -->
+        <mxCell id="tbl_pledges" value="pledges（文明上网倡议签署表）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#E0E7FF;strokeColor=#4338CA;fontColor=#312E81;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="490" width="280" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="p_f1" value="PK  id : INT UNSIGNED" style="text;strokeColor=none;fillColor=#EEF2FF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;" vertex="1" parent="tbl_pledges">
+          <mxGeometry y="28" width="280" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p_f2" value="      name : VARCHAR(64)  -- 签署人姓名" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_pledges">
+          <mxGeometry y="50" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="p_f3" value="      grade : VARCHAR(64)  -- 班级/年级" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_pledges">
+          <mxGeometry y="70" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="p_f4" value="      ts : VARCHAR(40)  -- 签署时间" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_pledges">
+          <mxGeometry y="90" width="280" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- 8. audit_logs -->
+        <mxCell id="tbl_audit" value="audit_logs（脱敏审计日志表）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="880" y="340" width="280" height="196" as="geometry" />
+        </mxCell>
+        <mxCell id="au_f1" value="PK  id : INT UNSIGNED" style="text;strokeColor=none;fillColor=#FFFBEB;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;" vertex="1" parent="tbl_audit">
+          <mxGeometry y="28" width="280" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="au_f2" value="IDX ts : VARCHAR(40)  -- 操作时间" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_audit">
+          <mxGeometry y="50" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="au_f3" value="IDX user_name : VARCHAR(64)  -- 操作人" style="text;strokeColor=none;fillColor=#FEF9C3;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_audit">
+          <mxGeometry y="70" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="au_f4" value="      method / path : VARCHAR  -- 已剔除凭据" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_audit">
+          <mxGeometry y="90" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="au_f5" value="      status_code / ms : INT  -- 状态码/耗时" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_audit">
+          <mxGeometry y="110" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="au_f6" value="      ip : VARCHAR(64)  -- 来源 IP" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_audit">
+          <mxGeometry y="130" width="280" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- 9. security_events -->
+        <mxCell id="tbl_sec" value="security_events（WAF/安全拦截事件表）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#7F1D1D;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="880" y="570" width="280" height="216" as="geometry" />
+        </mxCell>
+        <mxCell id="se_f1" value="PK  id : INT UNSIGNED" style="text;strokeColor=none;fillColor=#FEF2F2;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;" vertex="1" parent="tbl_sec">
+          <mxGeometry y="28" width="280" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="se_f2" value="IDX ts : VARCHAR(40)  -- 发生时间" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_sec">
+          <mxGeometry y="50" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="se_f3" value="      type / rule_id / rule_name : VARCHAR" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_sec">
+          <mxGeometry y="70" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="se_f4" value="      severity : VARCHAR(16)  -- 风险等级" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_sec">
+          <mxGeometry y="90" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="se_f5" value="      source_ip / target : VARCHAR" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_sec">
+          <mxGeometry y="110" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="se_f6" value="      action : VARCHAR(32)  -- blocked" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_sec">
+          <mxGeometry y="130" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="se_f7" value="      payload_preview : VARCHAR(512)" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_sec">
+          <mxGeometry y="150" width="280" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- 10. kv_store -->
+        <mxCell id="tbl_kv" value="kv_store（系统配置与参考集合表）" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#F1F5F9;strokeColor=#475569;fontColor=#0F172A;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="520" width="280" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="kv_f1" value="PK  k : VARCHAR(64)  -- 集合键名" style="text;strokeColor=none;fillColor=#F8FAFC;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;" vertex="1" parent="tbl_kv">
+          <mxGeometry y="28" width="280" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="kv_f2" value="      v_json : LONGTEXT  -- stats/nodes/meta" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_kv">
+          <mxGeometry y="50" width="280" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="kv_f3" value="      updated_at : TIMESTAMP" style="text;strokeColor=none;fillColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;" vertex="1" parent="tbl_kv">
+          <mxGeometry y="70" width="280" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- Relationships -->
+        <!-- students 1 -- N tickets -->
+        <mxCell id="rel_s_t" value="1 : N（提交报修）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#1D4ED8;endArrow=ERmany;startArrow=ERone;fontSize=11;fontColor=#1E3A8A;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_students" target="tbl_tickets">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- buildings 1 -- N tickets -->
+        <mxCell id="rel_b_t" value="1 : N（所属楼栋）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#1D4ED8;endArrow=ERmany;startArrow=ERone;fontSize=11;fontColor=#1E3A8A;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_buildings" target="tbl_tickets">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- buildings 1 -- N students -->
+        <mxCell id="rel_b_s" value="1 : N（居住楼栋）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.5;strokeColor=#64748B;dashed=1;endArrow=ERmany;startArrow=ERone;fontSize=11;fontColor=#475569;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_buildings" target="tbl_students">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="380" y="560" />
+              <mxPoint x="380" y="340" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- users 1 -- N tickets -->
+        <mxCell id="rel_u_t" value="1 : N（指派维修）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#1D4ED8;endArrow=ERmany;startArrow=ERone;fontSize=11;fontColor=#1E3A8A;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_users" target="tbl_tickets">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- users 1 -- N audit_logs -->
+        <mxCell id="rel_u_au" value="1 : N（操作审计）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.5;strokeColor=#D97706;endArrow=ERmany;startArrow=ERone;fontSize=11;fontColor=#92400E;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_users" target="tbl_audit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- users 1 -- N announcements -->
+        <mxCell id="rel_u_an" value="1 : N（发布公告）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.5;strokeColor=#4338CA;dashed=1;endArrow=ERmany;startArrow=ERone;fontSize=11;fontColor=#312E81;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_users" target="tbl_announcements">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Legend -->
+        <mxCell id="legend" value="图例说明：  [深蓝/浅蓝] 核心业务实体（工单/学生/楼栋/运维账号）   [靛蓝] 门户内容与互动（公告/指南/倡议）   [琥珀/红] 审计与WAF安全   [灰] 元数据配置" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;fontSize=11;fontColor=#334155;align=left;spacingLeft=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="820" width="1480" height="36" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

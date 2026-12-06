@@ -24,3 +24,8 @@ node server/server.js
 - 运维管理后台：`http://127.0.0.1:8080/admin.html`
 - 运维监控大屏：`http://127.0.0.1:8080/noc.html`
 - 数据库健康检查：`http://127.0.0.1:8080/api/health`
+
+## 系统设计文档与图纸
+- [系统 ER 图与五步闭环业务流程图说明（含在线 Mermaid 渲染）](docs/系统ER图与业务流程图说明.md)
+- [MySQL 8.4 十表 E-R 图可编辑源文件（draw.io）](docs/宿网通-MySQL十表ER图.drawio)
+- [工单五步闭环与 RBAC 鉴权流程图源文件（draw.io）](docs/宿网通-五步闭环与RBAC流程图.drawio)

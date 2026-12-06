@@ -1,0 +1,115 @@
+<mxfile host="app.diagrams.net" modified="2026-12-04T08:40:00.000Z" agent="SuWangTong-Flow-Generator" version="24.7.17" type="device">
+  <diagram id="suwangtong-flow" name="宿网通五步闭环与安全鉴权流程图">
+    <mxGraphModel dx="1420" dy="880" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="960" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="ftitle" value="《宿网通》宿舍网络故障报修五步闭环业务与安全鉴权流程图" style="text;html=1;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=20;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="380" y="20" width="840" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- Lane 1: 学生端门户 -->
+        <mxCell id="lane1" value="学生端门户&#xa;(index.html)" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;startSize=90;fillColor=#EFF6FF;strokeColor=#2563EB;fontStyle=1;fontSize=13;fontColor=#1E3A8A;" vertex="1" parent="1">
+          <mxGeometry x="40" y="80" width="1500" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="n1" value="① 发现宿舍断网&#xa;自助排查 / 诊断演示" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;fontSize=12;fontStyle=1;" vertex="1" parent="lane1">
+          <mxGeometry x="120" y="45" width="160" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="n2" value="实名注册 / 登录&#xa;（学号+脱敏核验+人机校验）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;fontSize=12;" vertex="1" parent="lane1">
+          <mxGeometry x="330" y="45" width="180" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" value="② 在线提交报修工单&#xa;选择楼栋/房号/故障类型" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontSize=12;fontStyle=1;" vertex="1" parent="lane1">
+          <mxGeometry x="560" y="45" width="175" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" value="⑤ 查看修复结果&#xa;确认网络恢复并提交评价" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#15803D;fontSize=12;fontStyle=1;" vertex="1" parent="lane1">
+          <mxGeometry x="1220" y="45" width="190" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- Lane 2: 服务端安全与状态机 -->
+        <mxCell id="lane2" value="Node.js 服务端&#xa;安全闸与状态机" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;startSize=90;fillColor=#FFFBEB;strokeColor=#D97706;fontStyle=1;fontSize=13;fontColor=#78350F;" vertex="1" parent="1">
+          <mxGeometry x="40" y="250" width="1500" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" value="WAF 注入拦截 + 限流&#xa;加盐 SHA-256 身份鉴权" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontSize=11;fontStyle=1;" vertex="1" parent="lane2">
+          <mxGeometry x="340" y="32" width="160" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="n4_err" value="拦截并写入&#xa;security_events" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontSize=11;fontColor=#991B1B;" vertex="1" parent="lane2">
+          <mxGeometry x="130" y="50" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" value="生成唯一工单号 GX...&#xa;状态置为 pending（待受理）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D97706;fontSize=12;fontStyle=1;" vertex="1" parent="lane2">
+          <mxGeometry x="560" y="48" width="190" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" value="记录处理方案与流转时间线&#xa;状态置为 resolved（待确认）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D97706;fontSize=12;" vertex="1" parent="lane2">
+          <mxGeometry x="1000" y="48" width="190" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" value="写入回访评价 followups_json&#xa;状态置为 closed（闭环归档）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#15803D;fontSize=12;fontStyle=1;" vertex="1" parent="lane2">
+          <mxGeometry x="1220" y="48" width="210" height="68" as="geometry" />
+        </mxCell>
+
+        <!-- Lane 3: 运维管理后台 -->
+        <mxCell id="lane3" value="运维管理后台&#xa;(admin.html)" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;startSize=90;fillColor=#F5F3FF;strokeColor=#6D28D9;fontStyle=1;fontSize=13;fontColor=#4C1D95;" vertex="1" parent="1">
+          <mxGeometry x="40" y="420" width="1500" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" value="③ 管理员 / 值班老师（RBAC）&#xa;审核工单并派单 → assigned" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#6D28D9;fontSize=12;fontStyle=1;" vertex="1" parent="lane3">
+          <mxGeometry x="680" y="44" width="210" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" value="④ 现场排查（AP/交换机/网口）&#xa;接单维修 → processing → 填写方案" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#6D28D9;fontSize=12;fontStyle=1;" vertex="1" parent="lane3">
+          <mxGeometry x="940" y="44" width="220" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- Lane 4: MySQL 8.4.7 & NOC 大屏 -->
+        <mxCell id="lane4" value="MySQL 8.4.7&#xa;+ NOC 运维大屏" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;startSize=90;fillColor=#F0FDF4;strokeColor=#15803D;fontStyle=1;fontSize=13;fontColor=#14532D;" vertex="1" parent="1">
+          <mxGeometry x="40" y="580" width="1500" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="db1" value="InnoDB 事务持久化&#xa;suwangtong.tickets / audit_logs" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#FFFFFF;strokeColor=#15803D;fontSize=12;fontStyle=1;" vertex="1" parent="lane4">
+          <mxGeometry x="560" y="34" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="noc1" value="NOC 运维大屏（noc.html）&#xa;实时刷新楼栋状态、解决率与告警拓扑" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#15803D;fontSize=12;fontStyle=1;" vertex="1" parent="lane4">
+          <mxGeometry x="960" y="44" width="260" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- Arrows -->
+        <mxCell id="e1" value="未解决" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=1.8;strokeColor=#2563EB;fontSize=11;" edge="1" parent="1" source="n1" target="n2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=1.8;strokeColor=#D97706;" edge="1" parent="1" source="n2" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2_no" value="异常请求" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=1.5;strokeColor=#DC2626;fontSize=11;fontColor=#DC2626;" edge="1" parent="1" source="n4" target="n4_err">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2_ok" value="通过" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=1.8;strokeColor=#15803D;fontSize=11;fontColor=#15803D;" edge="1" parent="1" source="n4" target="n3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=1.8;strokeColor=#1D4ED8;" edge="1" parent="1" source="n3" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="入库" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=1.5;strokeColor=#15803D;dashed=1;fontSize=11;" edge="1" parent="1" source="n5" target="db1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=1.8;strokeColor=#6D28D9;" edge="1" parent="1" source="n5" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=1.8;strokeColor=#6D28D9;" edge="1" parent="1" source="n6" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=1.8;strokeColor=#D97706;" edge="1" parent="1" source="n7" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=1.8;strokeColor=#15803D;" edge="1" parent="1" source="n8" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=1.8;strokeColor=#15803D;" edge="1" parent="1" source="n9" target="n10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" value="事务落盘 &amp; 刷新大屏" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=1.5;strokeColor=#15803D;dashed=1;fontSize=11;" edge="1" parent="1" source="n10" target="noc1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" value="实时查询统计" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=1.8;strokeColor=#15803D;fontSize=11;" edge="1" parent="1" source="db1" target="noc1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
