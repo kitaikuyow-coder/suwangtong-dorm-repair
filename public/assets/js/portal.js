@@ -1191,13 +1191,13 @@ createApp({
       }
       let scrollTick = false;
       const spyNav = () => {
-        const y = window.scrollY + 140;
+        const threshold = 104;
         const pairs = navIds
-          .map(id => { const el = document.getElementById(id); return el ? { id, top: el.offsetTop } : null; })
+          .map(id => { const el = document.getElementById(id); return el ? { id, top: el.getBoundingClientRect().top } : null; })
           .filter(Boolean)
           .sort((a, b) => a.top - b.top);
         let cur = 'home';
-        for (const p of pairs) { if (p.top <= y) cur = p.id; }
+        for (const p of pairs) { if (p.top <= threshold) cur = p.id; }
         activeNav.value = cur;
       };
       flowReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

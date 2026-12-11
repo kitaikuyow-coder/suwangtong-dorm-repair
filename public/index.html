@@ -3,29 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2c64b7">
   <title>宿网通 · 校园宿舍网络故障报修工单系统</title>
   <meta name="description" content="宿舍WiFi、网线故障在线报修，工单流转、网管处理、回访评价全程可溯。">
   <link rel="icon" href="/assets/img/site/favicon.ico">
   <link rel="apple-touch-icon" href="/assets/img/site/favicon-64.png">
   <link rel="stylesheet" href="/assets/css/main.css?v=1.8.11-fd">
+  <link rel="stylesheet" href="/assets/css/campus-theme.css?v=1">
 </head>
-<body>
+<body class="portal-body">
 <div id="app" v-cloak>
 
-  <!-- ===================== 顶栏 ===================== -->
-  <header class="site-header">
-    <a class="brand" href="#home" @click.prevent="go('home')">
+  <div class="portal-shell">
+  <aside class="portal-sidebar">
+    <a class="brand portal-brand" href="#home" @click.prevent="go('home')">
       <img class="brand-seal" src="/assets/img/site/badge.png?v=1.8.11-fd" alt="校徽">
-      <span class="brand-text"><b>宿网通</b><span>校园宿舍网络报修平台</span></span>
+      <span class="brand-text"><b>宿网通</b><span>宿舍网络报修平台</span></span>
     </a>
-    <nav class="main-nav">
-      <span class="nav-grp">
-        <a v-for="n in navItems.slice(0,4)" :key="n.id" :href="'#'+n.id" :class="{on: activeNav===n.id}" @click.prevent="go(n.id)">{{ n.label }}</a>
-      </span>
-      <span class="nav-grp">
-        <a v-for="n in navItems.slice(4)" :key="n.id" :href="'#'+n.id" :class="{on: activeNav===n.id}" @click.prevent="go(n.id)">{{ n.label }}</a>
-      </span>
+    <nav class="main-nav" aria-label="服务导航">
+      <a v-for="n in navItems" :key="n.id" :href="'#'+n.id" :class="{on: activeNav===n.id}" :aria-current="activeNav===n.id ? 'location' : null" @click.prevent="go(n.id)">{{ n.label }}</a>
+      <a class="portal-admin-link" href="/admin.html">运维后台 <span aria-hidden="true">↗</span></a>
     </nav>
+  </aside>
+
+  <div class="portal-workspace">
+  <header class="site-header">
+    <strong class="portal-location">{{ navItems.find(n => n.id === activeNav)?.label || '首页' }}</strong>
     <div class="header-right">
       <span class="stu-chip" v-if="student">
         <span class="stu-sid">{{ student.studentId }}</span>
@@ -33,36 +36,30 @@
         <button class="stu-out" type="button" @click="studentLogout">退出</button>
       </span>
       <button class="stu-login-btn" v-else type="button" @click="openAuth('pwd')">学生登录</button>
-      <a class="admin-link" href="/admin.html">老师 / 后台</a>
-      <button class="ai-entry" @click="toggleAi"><span class="dot"></span>报修助手 · 小宿</button>
+      <button class="ai-entry" @click="toggleAi">报修助手</button>
     </div>
     <div class="scroll-progress" :style="{width: scrollProgress + '%'}"></div>
   </header>
 
-  <!-- ===================== Hero ===================== -->
+  <main class="portal-content">
   <section class="hero" id="home">
     <canvas id="netCanvas"></canvas>
     <div class="hero-inner">
-      <div class="hero-eyebrow">
-        <span>江苏省张家港中等专业学校 · 网络中心</span>
-        <span>Dormitory Network Ticket System / V1.8.9</span>
-      </div>
-      <h1 class="hero-title">
-        <span class="ln">宿舍网络故障</span>
-        <span class="ln ln-2"><span class="hd-ind">一键</span><em>报修</em></span>
-      </h1>
-      <div class="hero-sub">全程可溯 · 修没修好你说了算</div>
-      <p class="hero-lead">学生口头报修、群里喊一声，故障就此消失在聊天记录里——没有工单，没有流转，没有留痕。<strong>修没修好，谁也说不清。</strong>本平台把每一次上报变成一张可追溯的工单：提交、派单、上门、解决、回访，五个环节全程记录时间与操作人。</p>
-      <div class="hero-actions">
-        <button class="btn" @click="go('report')">立即报修</button>
-        <button class="btn btn-ghost" @click="go('mytickets')">查询我的工单</button>
+      <div class="portal-hero-copy">
+        <p class="portal-school">江苏省张家港中等专业学校 · 网络中心</p>
+        <h1 class="hero-title">宿舍网络报修</h1>
+        <p class="hero-lead">宿舍 Wi-Fi 或网线出了问题？在线提交故障，随时查看处理进度。</p>
+        <div class="hero-actions">
+          <button class="btn" @click="go('report')">立即报修</button>
+          <button class="btn btn-ghost" @click="go('mytickets')">查询我的工单</button>
+        </div>
+        <div class="sla-chips">
+          <span class="sla-chip">{{ summary.sla.response || '2小时内响应' }}</span>
+          <span class="sla-chip">{{ summary.sla.resolve || '24小时内解决' }}</span>
+          <span class="sla-chip">{{ summary.sla.followup || '解决后48小时内回访' }}</span>
+        </div>
       </div>
       <div class="hero-side">
-        <div class="sla-chips">
-          <span class="sla-chip">响应 <b>{{ summary.sla.response || '2小时内' }}</b></span>
-          <span class="sla-chip">解决 <b>{{ summary.sla.resolve || '24小时内' }}</b></span>
-          <span class="sla-chip">回访 <b>{{ summary.sla.followup || '48小时内' }}</b></span>
-        </div>
         <div class="hero-live">
           <div class="hl-head">
             <span class="hl-dot"></span>楼栋网络 · 实时
@@ -112,7 +109,7 @@
   </section>
 
   <!-- ===================== 在线报修 ===================== -->
-  <section class="block" id="report" style="background:rgba(30,111,224,.03)">
+  <section class="block" id="report">
     <div class="wrap">
       <div class="sec-head reveal">
         <div class="sec-eyebrow">Report</div>
@@ -218,7 +215,7 @@
   </section>
 
   <!-- ===================== 宿舍网络状态 ===================== -->
-  <section class="block" id="map" style="background:rgba(30,111,224,.03)">
+  <section class="block" id="map">
     <div class="wrap">
       <div class="sec-head reveal">
         <div class="sec-eyebrow">Network 3D</div>
@@ -309,7 +306,7 @@
   </section>
 
   <!-- ===================== 故障诊断演示 ===================== -->
-  <section class="block" id="diagnose" style="background:rgba(30,111,224,.03)">
+  <section class="block" id="diagnose">
     <div class="wrap">
       <div class="sec-head reveal">
         <div class="sec-eyebrow">Diagnosis</div>
@@ -572,7 +569,7 @@
   </section>
 
   <!-- ===================== 文明上网倡议 ===================== -->
-  <section class="block" id="pledge" style="background:rgba(30,111,224,.03)">
+  <section class="block" id="pledge">
     <div class="wrap">
       <div class="sec-head reveal">
         <div class="sec-eyebrow">Pledge</div>
@@ -602,6 +599,8 @@
     </div>
   </section>
 
+  </main>
+
   <!-- ===================== 页脚 ===================== -->
   <footer class="site-footer">
     <div class="footer-grid">
@@ -611,7 +610,7 @@
           <b>宿网通 · 校园宿舍网络故障报修工单系统</b>
           <p>江苏省张家港中等专业学校（江苏联合职业技术学院张家港分院）</p>
           <p>{{ summary.facts.center }}</p>
-          <p style="color:#7B96FF">{{ summary.facts.idea }}</p>
+          <p>{{ summary.facts.idea }}</p>
         </div>
       </div>
       <div class="footer-col">
@@ -630,6 +629,8 @@
     </div>
     <div class="footer-bottom">校训：{{ summary.facts.motto }} ｜ 信息工程系 · 网络中心 共建 ｜ 毕业设计演示系统 · 数据为本地模拟</div>
   </footer>
+  </div>
+  </div>
 
   <!-- ===================== AI 助手 ===================== -->
   <div class="ai-panel" v-if="ai.open">
@@ -831,6 +832,6 @@
 </div>
 
 <script src="/assets/vendor/vue.global.prod.js?v=1.8.11-fd"></script>
-<script src="/assets/js/portal.js?v=1.8.11-fd"></script>
+<script src="/assets/js/portal.js?v=1.8.11-campus.1"></script>
 </body>
 </html>
