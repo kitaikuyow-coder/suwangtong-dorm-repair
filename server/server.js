@@ -11,10 +11,14 @@ const crypto = require('crypto');
 const { exec } = require('child_process');
 
 const { db, sha256, ROOT } = require('./lib/db');
+const {CommitGate}=require('./lib/commit');
+const gate=new CommitGate(db);
 const Router = require('./lib/router');
 const WAF = require('./lib/security');
 
-let PORT = Number(process.env.PORT || 8080);
+const isolatedDemo = process.env.SWT_MODE === 'demo';
+const bindHost = isolatedDemo ? '127.0.0.1' : '0.0.0.0';
+let PORT = Number(process.env.PORT || (isolatedDemo ? 8090 : 8080));
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const TOKEN_TTL = 8 * 60 * 60 * 1000; // 会话 8 小时
 
@@ -104,13 +108,16 @@ function clearLoginFails(key) {
 
 /* ------------------------------- 路由装配 ------------------------------- */
 const router = new Router();
+const preview = require('./routes/preview');
 const ctxBase = {
+  previewEnabled:()=>preview.enabled(db),
   db, sha256, WAF, json,
   issueToken, getUser, deleteSession,
   issueStudentToken, getStudent, deleteStudentSession,
   recordLoginFail, loginLimiter, clearLoginFails,
 };
 
+if (isolatedDemo && process.env.SWT_PREVIEW==='1') preview.register(router,ctxBase);
 require('./routes/auth')(router, ctxBase);
 require('./routes/studentAuth')(router, ctxBase);
 require('./routes/tickets')(router, ctxBase);
@@ -124,6 +131,7 @@ require('./routes/audit')(router, ctxBase);
 
 /* ------------------------------- 响应工具 ------------------------------- */
 function json(res, code, payload) {
+  if (res.deferJSON) { res.statusCode=code; res.reply={code,payload}; return; }
   const buf = Buffer.from(JSON.stringify(payload));
   res.writeHead(code, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -154,6 +162,7 @@ const POLL_GET_PATHS = new Set([
   '/api/network/health',
   '/api/buildings',
   '/api/tickets/stats/summary',
+  '/api/tickets/work/queue',
   '/api/security/events',
   '/api/security/radar',
   '/api/duty-roster',
@@ -234,6 +243,21 @@ async function handleApi(req, res, url, pathname, started) {
     }
   }
 
+  const readOnly = method==='GET' && POLL_GET_PATHS.has(pathname);
+  const direct = pathname==='/api/audit/export';
+  res.deferJSON=!direct;
+  try {
+    await gate.execute(()=>dispatch(req,res,url,pathname,started,method,ip,body),readOnly);
+  } catch(err) {
+    res.deferJSON=false;
+    console.error('[api] 处理或提交失败',err.code || err.name);
+    if (!res.headersSent) return json(res,503,{ok:false,error:'操作未确认，请先刷新核对记录，再决定是否重试。'});
+    return;
+  }
+  res.deferJSON=false;
+  if(res.reply) return json(res,res.reply.code,res.reply.payload);
+}
+async function dispatch(req,res,url,pathname,started,method,ip,body) {
   // 2) 全局 WAF：对写请求体与查询串做注入特征扫描（工单/公告等所有写接口均受保护）
   if (method !== 'GET') {
     const hit = WAF.scanAll(body ? JSON.stringify(body) : '') || WAF.scanAll(url.search || '');
@@ -284,7 +308,7 @@ async function handleApi(req, res, url, pathname, started) {
   await matched.route.handler(ctx);
 
   // 5) 审计日志（【恒心·砺学】：剔除凭据；跳过高频只读轮询以防磁盘频繁同步覆写）
-  if (!(method === 'GET' && POLL_GET_PATHS.has(pathname) && res.statusCode < 400)) {
+  if (!(method === 'GET' && POLL_GET_PATHS.has(pathname))) {
     const safeSearch = new URLSearchParams(url.search);
     safeSearch.delete('token');
     safeSearch.delete('studentToken');
@@ -319,7 +343,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/health') {
       return json(res, 200, {
         ok: true,
-        data: { uptime: Math.round(process.uptime()), ts: Date.now(), storage: db.mysqlInfo || { engine: db.engine } },
+        data: { preview:preview.enabled(db), mode: isolatedDemo ? 'demo' : 'standard', uptime: Math.round(process.uptime()), ts: Date.now(), sync: gate.state, storage: {engine:db.engine,version:db.mysqlInfo?.version,tables:db.mysqlInfo?.tables} },
       });
     }
     if (pathname.startsWith('/api/')) {
@@ -346,15 +370,18 @@ function announce() {
   if (db.engine === 'mysql' && db.mysqlInfo) {
     console.log(`  数据存储：   MySQL ${db.mysqlInfo.version} (${db.mysqlInfo.host} / ${db.mysqlInfo.database})`);
   } else {
-    console.log('  数据存储：   本地 JSON 兜底模式 (data/db.json)');
+    console.log('  数据存储：   本机演示 · 独立 JSON 数据');
   }
   console.log(`  服务已启动： http://127.0.0.1:${PORT}`);
   console.log(`  学生门户：   http://127.0.0.1:${PORT}/`);
   console.log(`  后台管理：   http://127.0.0.1:${PORT}/admin.html`);
   console.log(`  工单大屏：   http://127.0.0.1:${PORT}/noc.html`);
-  console.log('  演示账号：   admin / admin123');
+  console.log(isolatedDemo ? '  本机演示 · 独立 JSON 数据' : '  常规服务 · 模拟短信已关闭');
   console.log('──────────────────────────────────────────────');
-  if (process.env.OPEN_BROWSER) openBrowser(`http://127.0.0.1:${PORT}/?home`);
+  console.log('  学生学号  910000055   密码  123456');
+  console.log('  管理员    admin       密码  admin123');
+  console.log('  演示期间请保留此窗口，结束后关闭即可。');
+  if (process.env.OPEN_BROWSER) openBrowser(`http://127.0.0.1:${PORT}/`);
 }
 
 // 端口被占用时自动顺延（最多 +30），避免双击启动因 8080 被占而崩溃
@@ -364,7 +391,7 @@ server.on('error', (err) => {
     portTries += 1;
     console.log(`[server] 端口 ${PORT} 被占用，尝试 ${PORT + 1} …`);
     PORT += 1;
-    setTimeout(() => server.listen(PORT), 120);
+    setTimeout(() => server.listen(PORT, bindHost, announce), 120);
   } else {
     console.error('[server] 启动失败：', err.message);
     process.exit(1);
@@ -373,12 +400,28 @@ server.on('error', (err) => {
 
 (async () => {
   await db.connectMysql();
-  server.listen(PORT, announce);
+  gate.state.blocked=db.engine==='json-fallback';
+  let probing=false;
+  setInterval(async()=>{
+    if (probing || (!db._mysql && !gate.state.blocked)) return;
+    probing=true;
+    try {
+      if (gate.state.blocked) await gate.recover();
+      else await gate.run(async()=>{
+        try { await db._mysql.pool.query('SELECT 1'); }
+        catch { gate.state.blocked=true; gate.state.lastFailure=Date.now(); }
+      });
+    } catch { console.warn('[db] 等待下一次恢复核对'); }
+    finally { probing=false; }
+  },15000).unref();
+  server.listen(PORT, bindHost, announce);
 })();
 
 /** 优雅退出：确保数据与 MySQL 事务完整落盘（【恒心】） */
 async function shutdown(signal) {
   console.log(`\n[server] 收到 ${signal}，正在同步数据库并退出…`);
+  await new Promise(done=>server.close(done));
+  await gate.tail;
   try { await db.close(); } catch (e) { console.error('[db] 落盘失败：', e.message); }
   process.exit(0);
 }

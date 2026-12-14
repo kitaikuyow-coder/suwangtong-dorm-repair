@@ -6,7 +6,7 @@
  */
 
 const STATUS_NAME = { pending: '待派单', assigned: '已派单', processing: '处理中', resolved: '已解决', closed: '已关闭' };
-const CHIPS = ['怎么报修', 'WiFi连不上', '认证页面打不开', '查工单 13812345678', '男生宿舍楼网络状态', '响应时限'];
+const CHIPS = ['怎么报修', 'WiFi连不上', '认证页面打不开', '查工单 13900000001', '男生宿舍楼网络状态', '响应时限'];
 
 module.exports = function register(router, ctx) {
   const { db, json } = ctx;

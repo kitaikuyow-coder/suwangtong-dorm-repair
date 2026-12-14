@@ -22,12 +22,13 @@ module.exports = function register(router, ctx) {
     return json(c.res, 200, {
       ok: true,
       data: {
+        preview: c.previewEnabled(), demoMode: process.env.SWT_MODE === 'demo',
         hero: s.hero || {},
         sla: s.sla || {},
         facts: s.facts || {},
         ticketStats: {
           total: st.total, open: st.open, pending: st.pending, processing: st.processing,
-          resolvedRate: st.resolvedRate, satisfaction: st.satisfaction, todayNew: st.todayNew,
+          confirmed: st.confirmed, valid: st.valid, ratingCount: st.ratingCount, resolvedRate: st.resolvedRate, satisfaction: st.satisfaction, todayNew: st.todayNew,
           avgResponseMin: st.avgResponseMin, avgResolveHours: st.avgResolveHours,
         },
         announcementCount: (db.data.announcements || []).length,
@@ -93,16 +94,16 @@ module.exports = function register(router, ctx) {
 
   /* ---- 今日值班老师与维护团队（实时聚合工单接单状态）---- */
   router.get('/api/duty-roster', (c) => {
-    const statusLabel = { pending: '待派单', assigned: '已派单', processing: '处理中', resolved: '已解决', closed: '已关闭' };
+    const statusLabel = { pending: '待派单', assigned: '已派单', processing: '处理中', resolved: '待确认', closed: '已关闭' };
     const tickets = db.data.tickets || [];
     const list = (db.data.technicians || []).map(tech => {
       const mine = tickets.filter(t => t.assignee === tech.name);
       const active = mine.filter(t => !['resolved', 'closed'].includes(t.status))
         .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-      const doneCount = mine.filter(t => ['resolved', 'closed'].includes(t.status)).length;
+      const doneCount = mine.filter(t => t.status === 'closed' && t.followUps?.length).length;
       const top = active[0];
       return {
-        ...tech,
+        id: tech.id, name: tech.name, title: tech.title, area: tech.area, shift: tech.shift,
         activeCount: active.length,
         doneCount,
         status: active.length ? 'busy' : 'standby',

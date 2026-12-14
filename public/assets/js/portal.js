@@ -2,7 +2,7 @@
 /* 宿网通 · 学生门户逻辑（Vue 3 in-DOM） */
 const { createApp, ref, reactive, computed, onMounted, nextTick } = Vue;
 
-const STATUS = { pending: '待派单', assigned: '已派单', processing: '处理中', resolved: '已解决', closed: '已关闭' };
+const STATUS = { pending: '待派单', assigned: '已派单', processing: '处理中', resolved: '待确认', closed: '已关闭' };
 const STATUS_CLS = { pending: 'st-pending', assigned: 'st-assigned', processing: 'st-processing', resolved: 'st-resolved', closed: 'st-closed' };
 const FAULT = { wifi: 'WiFi故障', cable: '网线故障', port: '墙面端口', auth: '认证问题', speed: '网速慢/掉线', other: '其他' };
 
@@ -15,8 +15,8 @@ async function request(url, options = {}, retries = 2) {
     const headers = { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) };
     const st = getStuToken();
     if (st) headers['X-Student-Token'] = st;
-    const res = await fetch(url, { ...options, headers });
-    const data = await res.json().catch(() => ({}));
+    const res = await fetch(url, { signal: AbortSignal.timeout(10000), ...options, headers });
+    const data = await res.json();
     if (!res.ok || data.ok === false) {
       const err = new Error(data.error || ('请求失败 ' + res.status));
       err.status = res.status;
@@ -24,10 +24,11 @@ async function request(url, options = {}, retries = 2) {
     }
     return data;
   } catch (e) {
-    if (retries > 0 && !options.body && !(e && e.status >= 400 && e.status < 500)) {
+    if (retries > 0 && (options.method || 'GET') === 'GET' && !(e && e.status >= 400 && e.status < 500)) {
       await new Promise(r => setTimeout(r, 300));
       return request(url, options, retries - 1);
     }
+    if (!e.status) throw new Error('请求未完成，请检查网络；如已提交，请先查询结果。');
     throw e;
   }
 }
@@ -43,119 +44,99 @@ createApp({
     }
     const scrollProgress = ref(0);
     const navItems = [
-      { id: 'home', label: '首页' }, { id: 'announcements', label: '网络公告' },
-      { id: 'report', label: '在线报修' }, { id: 'mytickets', label: '我的工单' },
-      { id: 'map', label: '网络状态' }, { id: 'guides', label: '自助排查' },
-      { id: 'diagnose', label: '诊断演示' }, { id: 'flow', label: '报修流程' },
-      { id: 'pledge', label: '文明倡议' },
+      { id:'home', label:'首页' }, { id:'report', label:'在线报修' },
+      { id:'mytickets', label:'我的工单' }, { id:'map', label:'网络状态' },
+      { id:'guides', label:'帮助中心' },
     ];
-    const activeNav = ref('home');
-    const navIds = navItems.map(n => n.id);
+    const helpLinks = [
+      {id:'guides', label:'自助排查', note:'WiFi、网线与认证问题', icon:'M3 6Q12 -1 21 6M6 10Q12 5 18 10M9 14Q12 11 15 14M12 18v1'},
+      {id:'diagnose', label:'故障诊断', note:'模拟检测宿舍网络链路', icon:'M2 12h5l3-8 4 16 3-8h5'},
+      {id:'flow', label:'报修流程', note:'了解从提交到回访的五个步骤', icon:'M3 4h5v5H3zM16 15h5v5h-5zM11 6h7v6M6 12v6h7'},
+    ];
+    const page = ref('home'), editing = ref(false);
+    const activeNav = computed(() => helpLinks.some(x=>x.id===page.value) ? 'guides' : page.value);
+    const routes = new Set([...navItems.map(x=>x.id), ...helpLinks.map(x=>x.id), 'pledge','announcements']);
+    const buildingError = ref(false), noticeError = ref(false), bootError = ref(false), guideError = ref(false);
+    const offline = ref(!navigator.onLine);
+    const connectionIssue = computed(() => offline.value ? '网络已断开，当前内容可能已过期。' :
+      bootError.value ? '报修服务加载失败，请重试。' : buildingError.value ? '楼栋状态更新失败，正在重连。' :
+      noticeError.value ? '公告加载失败。' : guideError.value ? '排查指南加载失败。' : '');
 
     /* ---------- 五步闭环（Flashduty 式紧凑折叠滚动切换） ---------- */
     const flowSteps = [
-      {
-        no: '01', en: 'Submit', title: '在线提交', target: 'report', cta: '前往在线报修',
-        lead: '学号实名一键报修，秒级生成唯一工单号。',
-        sub: '自动绑定宿舍楼栋、房间号与联系方式，告别微信群刷屏与口头漏单。',
-      },
-      {
-        no: '02', en: 'Dispatch', title: '中心派单', target: 'map', cta: '查看三维态势图',
-        lead: '图文中心按故障类型精准分派专业网管。',
-        sub: '区分无线、交换与认证专长域，紧急断网优先插队，SLA ≤ 2 小时实时计时。',
-      },
-      {
-        no: '03', en: 'On-site', title: '上门处理', target: 'mytickets', cta: '查询我的工单',
-        lead: '网管现场排查，每一步进展实时写入时间线。',
-        sub: '从接单出发到更换端口，学生端随时可查处理节点，告别焦急盲等。',
-      },
-      {
-        no: '04', en: 'Resolve', title: '标记解决', target: 'diagnose', cta: '体验诊断演示',
-        lead: '结构化记录故障根因与处置方案，指标复检过关。',
-        sub: '时延、丢包与在线率回归健康阈值方可结单，经验自动反哺排障知识库。',
-      },
-      {
-        no: '05', en: 'Feedback', title: '回访评价', target: 'pledge', cta: '了解文明倡议',
-        lead: '修没修好由学生打分验证，满意方才闭环归档。',
-        sub: '48 小时内开放五星回访与体验留言，真实口碑直连运维考核大屏。',
-      },
+      {no:'01',en:'Submit',title:'在线提交',target:'report',cta:'前往在线报修',
+        lead:'登录后系统会带入学号和姓名，并按学籍预选楼栋。',
+        sub:'请核对楼栋、填写房间号，描述故障现象和发生时间。提交成功后会生成工单号。'},
+      {no:'02',en:'Dispatch',title:'中心派单',target:'map',cta:'查看楼栋状态',
+        lead:'网络中心将工单分派给值班老师，老师也可以直接接单。',
+        sub:'如果整层或整栋宿舍都断网，请在提交时勾选紧急故障。'},
+      {no:'03',en:'On-site',title:'排查处理',target:'mytickets',cta:'查看处理进度',
+        lead:'老师排查故障，必要时到宿舍现场处理。',
+        sub:'在「我的工单」里展开对应工单，刷新后可查看负责人和最新处理记录。'},
+      {no:'04',en:'Resolve',title:'标记解决',target:'mytickets',cta:'查看维修方案',
+        lead:'老师提交维修方案后，工单进入「待确认」。',
+        sub:'请在原来出问题的设备上重新连接网络，试试能否正常上网。'},
+      {no:'05',en:'Feedback',title:'回访评价',target:'mytickets',cta:'去我的工单评价',
+        lead:'打开待确认的工单。网络已恢复，就打分并提交评价。',
+        sub:'如果仍有问题，填写具体情况并申请返工，不用重新报修。'},
     ];
     const activeFlowStep = ref(0);
-    const flowStepProgress = ref(0);
-    const flowSlideClass = (idx) => idx === activeFlowStep.value ? 'is-active' : (idx < activeFlowStep.value ? 'is-past' : 'is-next');
-    let flowTarget = 0;
-    let flowSmooth = 0;
-    let flowVel = 0;
-    let flowLastTs = 0;
-    let flowRafId = 0;
-    let flowReduced = false;
-
-    function applyFlowVisuals(pos) {
-      const stage = document.querySelector('#flowTrack .fd-visual-stage');
-      const slides = document.querySelectorAll('#flowTrack .fd-slide');
-      const maxIdx = flowSteps.length - 1;
-      const p = Math.max(0, Math.min(maxIdx, pos));
-      if (stage) stage.style.setProperty('--fd-p', (p / maxIdx).toFixed(4));
-      slides.forEach((el, idx) => {
-        const d = Math.max(-1.2, Math.min(1.2, idx - p));
-        const abs = Math.min(1, Math.abs(d));
-        el.style.setProperty('--d', d.toFixed(4));
-        el.style.setProperty('--abs', abs.toFixed(4));
-      });
-    }
-
-    function ensureFlowLoop() {
-      if (flowRafId) return;
-      if (flowReduced) {
-        flowSmooth = flowTarget;
-        flowVel = 0;
-        applyFlowVisuals(flowSmooth);
-        return;
-      }
-      flowLastTs = performance.now();
-      const omega = 9.5;
-      function tick(now) {
-        const dt = Math.min(0.04, Math.max(0.004, (now - flowLastTs) / 1000));
-        flowLastTs = now;
-        const diff = flowTarget - flowSmooth;
-        const acc = omega * omega * diff - 2 * omega * flowVel;
-        flowVel += acc * dt;
-        flowSmooth += flowVel * dt;
-        if (Math.abs(flowTarget - flowSmooth) < 0.0012 && Math.abs(flowVel) < 0.006) {
-          flowSmooth = flowTarget;
-          flowVel = 0;
-          applyFlowVisuals(flowSmooth);
-          flowRafId = 0;
-          return;
-        }
-        applyFlowVisuals(flowSmooth);
-        flowRafId = requestAnimationFrame(tick);
-      }
-      flowRafId = requestAnimationFrame(tick);
-    }
-
+    const flowSlideClass = idx => idx === activeFlowStep.value ? 'is-active' : idx < activeFlowStep.value ? 'is-past' : 'is-next';
+    let lastWheel = -Infinity, wheelSum = 0, wheelDir = 0, switchedAt = -Infinity;
     function jumpFlowStep(idx) {
-      activeFlowStep.value = idx;
-      flowTarget = idx;
-      ensureFlowLoop();
-      if (window.innerWidth <= 960) return;
-      const track = document.getElementById('flowTrack');
-      const pin = track ? track.querySelector('.fd-pin-viewport') : null;
-      if (!track || !pin) return;
-      const travel = track.offsetHeight - pin.offsetHeight;
-      if (travel <= 20) return;
-      const trackTop = track.getBoundingClientRect().top + window.scrollY;
-      const headerH = 66;
-      const ratio = (idx + 0.25) / flowSteps.length;
-      window.scrollTo({ top: Math.max(0, Math.round(trackTop - headerH + travel * ratio)), behavior: 'smooth' });
+      if (idx >= 0 && idx < flowSteps.length) activeFlowStep.value = idx;
+      wheelSum = 0;
     }
-    function go(id) {
-      const el = document.getElementById(id);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      if (id === 'mytickets' && !student.value) {
-        openAuth('pwd', '学生您好，查看我的工单请先登录/注册');
+    // 只处理卡片范围内的纵向滚动。边界直接交给浏览器，不移动页面或锁定滚动条。
+    function wheelFlow(e) {
+      if (!e.cancelable || e.ctrlKey || e.metaKey || e.shiftKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const box=e.currentTarget.getBoundingClientRect();
+      if (Math.min(innerHeight, box.bottom)-Math.max(66,box.top) < box.height*.65) return;
+      const dir=Math.sign(e.deltaY), next=activeFlowStep.value+dir;
+      if (next<0 || next>=flowSteps.length) {wheelSum=0;wheelDir=0;return}
+      e.preventDefault();
+      const now=performance.now();
+      const gap=now-lastWheel;
+      if (gap>150 || wheelDir!==dir) {wheelSum=0; switchedAt=-Infinity}
+      lastWheel=now;
+      wheelDir=dir;
+      const amount=Math.abs(e.deltaY)*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+      if (now-switchedAt<300 || (gap<70 && amount<9 && switchedAt!==-Infinity)) return;
+      wheelSum+=amount;
+      if (wheelSum>=32) {jumpFlowStep(next);switchedAt=now}
+    }
+    let touchStart=null;
+    function startFlowSwipe(e) {
+      touchStart=e.touches.length===1 ? e.touches[0] : null;
+    }
+    function endFlowSwipe(e) {
+      const start=touchStart;
+      touchStart=null;
+      if (e.type==="touchcancel" || !start || e.touches.length || !e.changedTouches.length) return;
+      const dx=e.changedTouches[0].clientX-start.clientX;
+      const dy=e.changedTouches[0].clientY-start.clientY;
+      if (Math.abs(dx)>44 && Math.abs(dx)>1.5*Math.abs(dy)) jumpFlowStep(activeFlowStep.value-Math.sign(dx));
+    }
+    let campusReady = false;
+    function go(id, push = true) {
+      if (id === 'query') id = 'mytickets';
+      if (!routes.has(id)) id = 'home';
+      if (push && location.hash !== '#' + id) history.pushState(null, '', '#' + id);
+      page.value = id;
+      ai.open = false;
+      auth.open = false;
+      annModal.open = guide.open = false;
+      nextTick(() => {
+        window.scrollTo({top:0, behavior:'instant'});
+        if (id === 'map' && !campusReady) { initDorm3D(); campusReady = true; }
+        window.dispatchEvent(new Event('resize'));
+      });
+      if (id === 'mytickets' && student.value) loadMine();
+      if (id === 'mytickets' && !student.value && !getStuToken()) {
+        openAuth('pwd', '查看我的工单，请先登录或注册');
       }
     }
+    const readRoute = () => go(location.hash.slice(1), false);
     const fmtTime = ts => String(ts || '').replace('T', ' ').slice(0, 16);
     const statusName = s => STATUS[s] || s;
     const statusClass = s => STATUS_CLS[s] || '';
@@ -167,23 +148,6 @@ createApp({
 
     /* ---------- 看板 ---------- */
     const summary = reactive({ hero: {}, sla: {}, facts: {}, ticketStats: {}, pledgeCount: 0, announcementCount: 0 });
-    const heroStats = reactive({ total: 0, open: 0, resolvedRate: 0, satisfaction: 0 });
-    function animateStats(t) {
-      const from = { ...heroStats }, start = performance.now(), dur = 1200;
-      let done = false;
-      const finish = () => { if (done) return; done = true; Object.assign(heroStats, { total: t.total, open: t.open, resolvedRate: t.resolvedRate, satisfaction: t.satisfaction }); };
-      function frame(now) {
-        const p = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - p, 3);
-        heroStats.total = Math.round(from.total + (t.total - from.total) * e);
-        heroStats.open = Math.round(from.open + (t.open - from.open) * e);
-        heroStats.resolvedRate = Number((from.resolvedRate + (t.resolvedRate - from.resolvedRate) * e).toFixed(1));
-        heroStats.satisfaction = Number((from.satisfaction + (t.satisfaction - from.satisfaction) * e).toFixed(1));
-        if (p < 1) requestAnimationFrame(frame); else finish();
-      }
-      requestAnimationFrame(frame);
-      setTimeout(finish, 1900);
-    }
-
     /* ---------- 学生学籍实名认证 & 校园拼图人机验证 ---------- */
     const student = ref(null);
     const smsBanner = reactive({ show: false, code: '' });
@@ -193,13 +157,14 @@ createApp({
       clearTimeout(smsBannerTimer); smsBannerTimer = setTimeout(() => { smsBanner.show = false; }, 18000);
     }
 
-    const auth = reactive({
+    const freshAuth = () => ({
       open: false, tab: 'pwd', busy: false, err: '', ok: '', promptTip: '',
       lSid: '', lPwd: '',
       sPhone: '', sCode: '', smsCd: 0,
       rSid: '', rName: '', rIdCard: '', rPhone: '', rPwd: '', rSmsCode: '', regStep: 1, regCd: 0, regVerified: {},
       fPhone: '', fCode: '', fgtCd: 0, resetStep: 1, recovered: {}, fNewPwd: '', fConfirmPwd: '',
     });
+    const auth = reactive(freshAuth());
     const cdTimers = { sms: null, reg: null, fgt: null };
     function startCd(key, field) {
       auth[field] = 60;
@@ -210,7 +175,7 @@ createApp({
       }, 1000);
     }
     function openAuth(tab = 'pwd', tip = '') {
-      auth.promptTip = tip || '';
+      auth.promptTip = summary.demoMode === false ? tip.replace('登录/注册','登录') : tip;
       auth.open = true;
       switchAuthTab(tab);
     }
@@ -219,14 +184,6 @@ createApp({
       if (tab === 'reg') auth.regStep = 1;
       if (tab === 'reset') auth.resetStep = 1;
     }
-    function fillDemoPwd() { auth.lSid = '225609327'; auth.lPwd = '123456'; auth.err = ''; auth.ok = '已填充演示账号：225609327 吴家羽，点击「学号登录」进入。'; }
-    function fillDemoSms() { auth.sPhone = '13812345678'; auth.err = ''; auth.ok = '已填入吴家羽绑定手机号，点击「获取验证码」先过校园拼图验证。'; }
-    function fillRegOk() { auth.rSid = '225609320'; auth.rName = '王圣康'; auth.rIdCard = '320582200701010213'; auth.rPhone = '13951208899'; auth.rPwd = '123456'; auth.err = ''; auth.ok = '已填入未注册同学王圣康（225609320），点击下方按钮体验完整注册。'; }
-    function fillRegFake() { auth.rSid = '225609309'; auth.rName = '张少泽'; auth.rIdCard = '320582200701010117'; auth.rPhone = '13773210000'; auth.rPwd = '123456'; auth.err = ''; auth.ok = '已填入「225609309 + 张少泽」（姓名与学籍不符），点击测试人物错误拦截。'; }
-    function fillRegDup() { auth.rSid = '225609309'; auth.rName = '张韶泽'; auth.rIdCard = '320582200701010117'; auth.rPhone = '13600009999'; auth.rPwd = '123456'; auth.err = ''; auth.ok = '已填入已注册学号 225609309（张韶泽），点击测试防重复小号拦截。'; }
-    function fillFgtOk() { auth.fPhone = '13812345678'; auth.err = ''; auth.ok = '已填入吴家羽绑定手机号，点击「获取验证码」先通过拼图验证再找回。'; }
-    function fillFgtUnknown() { auth.fPhone = '13999990000'; auth.fCode = ''; auth.err = ''; auth.ok = '已填入未绑定手机号，点击「获取验证码」演示拦截。'; }
-
     /* ---- 校园实景拼图人机验证（12 张实景图 × 4 种几何图案） ---- */
     const CAP_IMGS = [
       { label: '双子宿舍楼全景', src: '/assets/img/captcha/cap-07.jpg' },
@@ -403,27 +360,37 @@ createApp({
     }
 
     function applyStudentSession(token, stu) {
-      setStuToken(token); student.value = stu; auth.open = false;
-      smsBanner.show = false;
-      if (stu && stu.gender) report.buildingId = stu.gender === '男' ? 'M1' : 'F1';
+      const guest = !student.value;
+      clearPrivateView();
+      setStuToken(token);
+      bindDraft(stu, guest);
       loadMine();
     }
     async function restoreStudent() {
-      if (!getStuToken()) { return; }
+      const token = getStuToken();
+      if (!token) { bindDraft(null); return; }
       try {
         const res = await request('/api/student/me');
-        student.value = res.data;
-        if (res.data && res.data.gender) report.buildingId = res.data.gender === '男' ? 'M1' : 'F1';
+        if (token !== getStuToken()) return;
+        bindDraft(res.data);
         loadMine();
-      } catch {
-        setStuToken(''); student.value = null;
+      } catch (e) {
+        if (token !== getStuToken()) return;
+        if (e.status === 401) { setStuToken(''); bindDraft(null); }
+        else showToast('身份加载失败，请刷新重试','err');
       }
     }
     async function studentLogout() {
-      await request('/api/student/logout', { method: 'POST' }).catch(() => {});
-      setStuToken(''); student.value = null; myList.value = []; mySearched.value = false;
-      showToast('已退出学生账号，当前为游客浏览模式', '');
+      const done = request('/api/student/logout', {method:'POST'}).catch(()=>null);
+      setStuToken(''); clearPrivateView(); student.value = null; resetReport();
+      const ok = await done;
+      showToast(ok ? '已退出，个人草稿已清除' : '已退出本机，服务端注销未确认', '');
     }
+    window.addEventListener('storage', e => {
+      if (e.key !== STU_TOKEN_KEY && e.key !== null) return;
+      clearPrivateView(); student.value = null; resetReport(); restoreStudent();
+    });
+    function fillDemoPwd(){auth.lSid='910000055';auth.lPwd='123456';auth.err='';auth.ok='';}
     async function doStudentLoginPwd() {
       auth.err = ''; auth.ok = '';
       if (!auth.lSid || !auth.lPwd) { auth.err = '请输入学校学号和密码'; return; }
@@ -528,7 +495,55 @@ createApp({
     const report = reactive({ buildingId: '', room: '', faultType: '', title: '', desc: '', priority: 'normal' });
     const submitting = ref(false), reportDone = ref(null);
     const defaultBuildingId = () => (student.value && student.value.gender) ? (student.value.gender === '男' ? 'M1' : 'F1') : '';
-    function resetReport() { Object.assign(report, { buildingId: defaultBuildingId(), room: '', faultType: '', title: '', desc: '', priority: 'normal' }); reportDone.value = null; }
+    const draftInfo = ref('');
+    const draftKey = 'swt:report:v2';
+    let paused = false;
+    function saveDraft() {
+      if (paused) return;
+      const entered = report.title || report.desc || report.faultType || report.room ||
+        report.buildingId !== defaultBuildingId() || report.priority === 'urgent';
+      try {
+        if (entered) sessionStorage.setItem(draftKey, JSON.stringify({
+          owner: student.value?.studentId || '', fields: {...report}
+        }));
+        else sessionStorage.removeItem(draftKey);
+        draftInfo.value = entered ? '草稿已保存在当前标签页，刷新后可继续。' : '';
+      } catch { draftInfo.value = '浏览器未允许保存草稿，请勿刷新。'; }
+    }
+    Vue.watch(report, () => { reportDone.value = null; saveDraft(); }, {flush:'sync'});
+    function resetReport() {
+      paused = true;
+      Object.assign(report, { buildingId:defaultBuildingId(),room:'',faultType:'',title:'',desc:'',priority:'normal' });
+      paused = false;
+      reportDone.value = null;
+      saveDraft();
+    }
+    function bindDraft(stu, takeGuest = false) {
+      let saved;
+      try { saved = JSON.parse(sessionStorage.getItem(draftKey)); } catch {}
+      const owner = stu?.studentId || '';
+      const match = saved && (saved.owner === owner || (takeGuest && !saved.owner));
+      const fields = match ? saved.fields : takeGuest && !student.value ? {...report} : null;
+      student.value = stu;
+      resetReport();
+      if (!fields) return;
+      paused = true;
+      for (const key of Object.keys(report)) {
+        if (typeof fields[key] === 'string') report[key] = fields[key];
+      }
+      const previous = report.buildingId;
+      if (defaultBuildingId()) report.buildingId = defaultBuildingId();
+      paused = false;
+      saveDraft();
+      if (previous && previous !== report.buildingId) draftInfo.value = '已按学籍切换楼栋，请重新核对房间号及故障描述。';
+    }
+    function clearPrivateView() {
+      myList.value = []; mySearched.value = false; expandedId.value = null; queryPhone.value = '';
+      Object.assign(rating,{stars:0,comment:'',result:''});
+      Object.assign(auth, freshAuth());
+      Object.values(cdTimers).forEach(clearInterval);
+      smsBanner.show = false; smsBanner.code = ''; cap.open = false;
+    }
     async function submitReport() {
       if (!student.value) { return openAuth('pwd', '学生您好，报修请先登录/注册'); }
       if (!report.buildingId) return showToast('请选择宿舍楼栋', 'err');
@@ -536,40 +551,49 @@ createApp({
       if (!report.faultType) return showToast('请选择故障类型', 'err');
       if (report.title.trim().length < 4) return showToast('故障标题至少 4 字', 'err');
       if (report.desc.trim().length < 10) return showToast('故障描述至少 10 字', 'err');
+      if (submitting.value) return;
+      const ownerToken = getStuToken();
       submitting.value = true;
       try {
         const res = await request('/api/tickets', { method: 'POST', body: JSON.stringify(report) });
+        if (ownerToken !== getStuToken()) { submitting.value = false; return; }
+        resetReport();
         reportDone.value = res.data;
         showToast('工单提交成功：' + res.data.no, 'ok');
-        Object.assign(report, { buildingId: defaultBuildingId(), room: '', faultType: '', title: '', desc: '', priority: 'normal' });
         loadMine();
       } catch (e) { showToast(e.message, 'err'); }
       submitting.value = false;
     }
-    function goMineAfterReport() { go('mytickets'); loadMine(); }
+    function goMineAfterReport() { go('mytickets'); }
 
     /* ---------- 我的工单 ---------- */
     const queryPhone = ref(''), myLoading = ref(false), myList = ref([]), mySearched = ref(false), expandedId = ref(null);
-    const rating = reactive({ stars: 5, comment: '' }), followupBusy = ref(false);
+    const rating = reactive({ result:'', stars: 0, comment: '' }), followupBusy = ref(false);
     async function loadMine() {
       if (!student.value) return;
       myLoading.value = true;
       try {
         const res = await request('/api/tickets/mine');
+        if (!student.value || String(student.value.studentId) !== String(res.data.studentId)) { myLoading.value = false; return; }
         myList.value = res.data.list; mySearched.value = true; expandedId.value = null;
       } catch (e) { showToast(e.message, 'err'); }
       myLoading.value = false;
     }
     function useDemoPhone() { openAuth('pwd'); }
-    function toggleExpand(id) { expandedId.value = expandedId.value === id ? null : id; rating.stars = 5; rating.comment = ''; }
+    function toggleExpand(id) { expandedId.value = expandedId.value === id ? null : id; rating.stars = 0; rating.result = ''; rating.comment = ''; }
     function setStars(n) { rating.stars = n; }
     async function submitFollowup(t) {
+      if (followupBusy.value || !rating.result) return;
+      if (rating.result === 'rework' && !rating.comment.trim()) return showToast('请说明未修好的原因','err');
+      if (rating.result === 'fixed' && !rating.stars) return showToast('请选择星级','err');
+      const result = rating.result, token = getStuToken();
       followupBusy.value = true;
       try {
-        const res = await request('/api/tickets/' + t.id + '/followup', { method: 'POST', body: JSON.stringify({ rating: rating.stars, comment: rating.comment }) });
+        const res = await request('/api/tickets/' + t.id + '/followup', { method: 'POST', body: JSON.stringify({result, revision:t.service.revision, rating:rating.stars, comment:rating.comment}) });
+        if (token !== getStuToken()) { followupBusy.value = false; return; }
         const i = myList.value.findIndex(x => x.id === t.id);
         if (i >= 0) myList.value[i] = res.data;
-        showToast('回访成功，工单已关闭', 'ok');
+        showToast(result === 'rework' ? '已退回维修，请留意工单进度' : '已确认修复并归档', 'ok');
       } catch (e) { showToast(e.message, 'err'); }
       followupBusy.value = false;
     }
@@ -598,12 +622,12 @@ createApp({
     async function loadBuildings() {
       try {
         const res = await request('/api/buildings');
-        buildings.value = res.data.list;
+        buildingError.value = false; buildings.value = res.data.list;
         if (selBuilding.value && selBuilding.value.id !== 'CENTER') {
           const nb = res.data.list.find(b => b.id === selBuilding.value.id);
           if (nb) selBuilding.value = nb;
         }
-      } catch (e) { /* 静默 */ }
+      } catch (e) { buildingError.value = true; }
     }
     function selectBuilding(b) { selBuilding.value = (selBuilding.value && selBuilding.value.id === b.id) ? null : b; }
     function selectCenter() {
@@ -999,13 +1023,22 @@ createApp({
       requestAnimationFrame(loop);
     }
     function liveVal(key) { const b = selBuilding.value; if (!b) return 0; return b.live ? b.live[key] : b[key]; }
+    const clustersFor = id => buildings.value.find(b=>b.id===id)?.activity?.clusters || [];
+    const reportCluster = computed(()=>clustersFor(report.buildingId).find(c=>!report.faultType || report.faultType===c.type));
     function oneClickReport() {
       const b = selBuilding.value;
       if (!b || b.id === 'CENTER') return;
       if (student.value && student.value.gender && b.gender && b.gender !== student.value.gender) {
         return showToast(`权限拦截：${student.value.gender}生实名账号仅可报修${student.value.gender}生宿舍楼，不可跨楼报修`, 'err');
       }
-      report.buildingId = b.id; go('report'); showToast('已选好楼栋，请填写故障信息', 'ok');
+      if (report.buildingId && report.buildingId!==b.id && (report.room || report.desc || report.title)) {
+        if (!window.confirm('切换报修楼栋？会清空原房间号，保留故障描述，请重新核对。')) return;
+        report.room='';
+      }
+      report.buildingId=b.id;
+      const groups=clustersFor(b.id);
+      if (!buildingError.value && groups.length===1 && !report.faultType && !report.title && !report.desc) report.faultType=groups[0].type;
+      go('report'); showToast('已带入楼栋，请核对故障类型并填写房间号','ok');
     }
 
     /* ---------- 自助排查指南 ---------- */
@@ -1014,7 +1047,7 @@ createApp({
     function doneKey() { try { return JSON.parse(localStorage.getItem('swt_guides_done') || '[]'); } catch { return []; } }
     const doneIds = ref(doneKey());
     async function loadGuides() {
-      try { const res = await request('/api/guides'); guideList.value = res.data.list; learningCount.value = res.data.learningCount; } catch (e) { /* 静默 */ }
+      try { const res = await request('/api/guides'); guideList.value = res.data.list; learningCount.value = res.data.learningCount; guideError.value = false; } catch { guideError.value = true; }
     }
     function isGuideDone(id) { return doneIds.value.includes(id); }
     async function openGuide(id) {
@@ -1089,7 +1122,7 @@ createApp({
     /* ---------- 公告 ---------- */
     const annList = ref([]), annExpanded = ref(false), annModal = reactive({ open: false, data: {} });
     const visibleAnnList = computed(() => annExpanded.value ? annList.value : annList.value.slice(0, 3));
-    async function loadAnnouncements() { try { const res = await request('/api/announcements'); annList.value = res.data.list; } catch (e) { /* 静默 */ } }
+    async function loadAnnouncements() { try { const res = await request('/api/announcements'); annList.value = res.data.list; noticeError.value = false; } catch { noticeError.value = true; } }
     function openAnn(a) { annModal.data = a; annModal.open = true; }
 
     /* ---------- 文明倡议 ---------- */
@@ -1109,7 +1142,7 @@ createApp({
 
     /* ---------- AI 报修助手 ---------- */
     const ai = reactive({ open: false, input: '', msgs: [{ role: 'bot', text: '你好，我是报修助手小宿。\n发送手机号可查工单进度，或直接描述故障（如「WiFi连不上」「男生宿舍楼网络状态」「响应时限」）。', links: [] }] });
-    const aiChips = ['怎么报修', 'WiFi连不上', '认证页面打不开', '查工单 13812345678', '男生宿舍楼网络状态', '响应时限'];
+    const aiChips = ['怎么报修', 'WiFi连不上', '认证页面打不开', '怎么查询工单', '男生宿舍楼网络状态', '响应时限'];
     const aiBodyEl = ref(null);
     function toggleAi() { ai.open = !ai.open; }
     function handleAiLink(l) {
@@ -1137,106 +1170,45 @@ createApp({
       } catch (e) { bot.typing = false; bot.text = '抱歉，查询失败：' + e.message; scrollAi(); }
     }
 
-    /* ---------- Hero 网络粒子 ---------- */
-    function initNetCanvas() {
-      const cv = document.getElementById('netCanvas');
-      if (!cv || getComputedStyle(cv).display === 'none') return;
-      const ctx = cv.getContext('2d');
-      let w = 0, h = 0, nodes = [];
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      function resize() { const r = cv.parentElement.getBoundingClientRect(); w = cv.width = Math.max(1, r.width); h = cv.height = Math.max(1, r.height); }
-      function seed() { nodes = []; const n = Math.min(72, Math.floor(w * h / 15000)); for (let i = 0; i < n; i++) nodes.push({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .45, vy: (Math.random() - .5) * .45, r: Math.random() * 1.8 + .8 }); }
-      function draw() {
-        ctx.clearRect(0, 0, w, h);
-        for (let i = 0; i < nodes.length; i++) {
-          const a = nodes[i];
-          for (let j = i + 1; j < nodes.length; j++) {
-            const b = nodes[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-            if (d < 130) { ctx.strokeStyle = 'rgba(94,200,248,' + (0.18 * (1 - d / 130)) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
-          }
-        }
-        for (const a of nodes) { ctx.fillStyle = 'rgba(127,179,232,.75)'; ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, 7); ctx.fill(); }
-      }
-      function step() { for (const a of nodes) { a.x += a.vx; a.y += a.vy; if (a.x < 0 || a.x > w) a.vx *= -1; if (a.y < 0 || a.y > h) a.vy *= -1; } draw(); }
-      function loop() { step(); requestAnimationFrame(loop); }
-      resize(); seed(); draw();
-      if (!reduced) { requestAnimationFrame(loop); setInterval(() => { if (document.hidden) step(); }, 320); }
-      if (window.ResizeObserver) new ResizeObserver(() => { resize(); seed(); draw(); }).observe(cv.parentElement);
-    }
-
     /* ---------- 启动 ---------- */
+    function retryBoot() { offline.value = !navigator.onLine; if (!offline.value) boot(); }
     async function boot() {
       try {
         const [sum, meta] = await Promise.all([request('/api/dashboard/summary'), request('/api/tickets/meta')]);
         Object.assign(summary, sum.data);
         faultTypes.value = meta.data.faultTypes;
-        animateStats(sum.data.ticketStats);
-      } catch (e) { console.error('[boot]', e); }
+        bootError.value = false;
+      } catch (e) { bootError.value = true; }
       loadBuildings(); loadGuides(); loadSecurity(); loadAnnouncements(); loadPledge();
     }
 
     onMounted(() => {
-      initNetCanvas();
-      initDorm3D();
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      readRoute();
+      window.addEventListener('hashchange', readRoute);
+      window.addEventListener('offline', () => { offline.value = true; });
+      window.addEventListener('online', retryBoot);
+      const focusChanged = () => { editing.value = document.activeElement.matches('input, textarea, select, [contenteditable]'); };
+      document.addEventListener('focusin', focusChanged);
+      document.addEventListener('focusout', () => requestAnimationFrame(focusChanged));
       boot();
       restoreStudent();
       setInterval(loadBuildings, 5000);
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const heroEl = document.querySelector('.hero'), heroInner = document.querySelector('.hero-inner');
-      function heroParallax() {
-        /* 保持首屏稳定锚定，避免滚动时 KPI 数字带向下错位撞线 */
-        if (!heroInner) return;
-        heroInner.style.setProperty('--hy', '0px');
-        heroInner.style.setProperty('--ho', '1');
-      }
       let scrollTick = false;
-      const spyNav = () => {
-        const y = window.scrollY + 140;
-        const pairs = navIds
-          .map(id => { const el = document.getElementById(id); return el ? { id, top: el.offsetTop } : null; })
-          .filter(Boolean)
-          .sort((a, b) => a.top - b.top);
-        let cur = 'home';
-        for (const p of pairs) { if (p.top <= y) cur = p.id; }
-        activeNav.value = cur;
-      };
-      flowReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const spyFlow = () => {
-        if (window.innerWidth <= 960) return;
-        const track = document.getElementById('flowTrack');
-        const pin = track ? track.querySelector('.fd-pin-viewport') : null;
-        if (!track || !pin) return;
-        const travel = track.offsetHeight - pin.offsetHeight;
-        if (travel <= 20) return;
-        const headerH = 66;
-        const rect = track.getBoundingClientRect();
-        const raw = (headerH - rect.top) / travel;
-        const clamped = Math.max(0, Math.min(0.9999, raw));
-        const scaled = clamped * flowSteps.length;
-        const idx = Math.min(flowSteps.length - 1, Math.floor(scaled));
-        if (activeFlowStep.value !== idx) activeFlowStep.value = idx;
-        flowStepProgress.value = raw <= 0 ? 10 : (raw >= 1 ? 100 : Math.max(8, Math.round((scaled - idx) * 100)));
-        if (flowTarget !== idx) {
-          flowTarget = idx;
-          ensureFlowLoop();
-        }
-      };
-      applyFlowVisuals(0);
       const onScroll = () => {
         if (scrollTick) return; scrollTick = true;
         requestAnimationFrame(() => {
           scrollTick = false;
           const h = document.documentElement;
           scrollProgress.value = h.scrollHeight > h.clientHeight ? (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100 : 0;
-          heroParallax();
-          spyNav();
-          spyFlow();
+
+
         });
       };
       window.addEventListener('scroll', onScroll, { passive: true });
-      window.addEventListener('resize', spyFlow, { passive: true });
+
       onScroll();
-      const reduced = flowReduced;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       let io = null;
       function observeReveals() {
         const els = document.querySelectorAll('.reveal:not(.in)');
@@ -1255,17 +1227,16 @@ createApp({
 
     return {
       toastMsg, toastType, toastShow, scrollProgress, navItems, activeNav, go,
-      flowSteps, activeFlowStep, flowStepProgress, flowSlideClass, jumpFlowStep,
+      flowSteps, activeFlowStep, flowSlideClass, jumpFlowStep, wheelFlow, startFlowSwipe, endFlowSwipe,
       fmtTime, statusName, statusClass, faultName, bldStatusName, bldStatusClass, sevClass, tagText,
-      summary, heroStats,
+      summary, page, editing, helpLinks, connectionIssue, retryBoot, buildingError, noticeError,
       student, smsBanner, auth, cap,
       openAuth, switchAuthTab, studentLogout,
-      fillDemoPwd, fillDemoSms, fillRegOk, fillRegFake, fillRegDup, fillFgtOk, fillFgtUnknown,
-      doStudentLoginPwd, triggerSms, doStudentLoginSms, doRegStep1, doRegFinish, doResetStep1, doResetFinish,
+      fillDemoPwd, doStudentLoginPwd, triggerSms, doStudentLoginSms, doRegStep1, doRegFinish, doResetStep1, doResetFinish,
       refreshCaptcha, onCapDown, onCapMove, onCapUp,
-      faultTypes, buildings, mapBuildings: buildings, bldCount, report, submitting, reportDone, submitReport, resetReport, goMineAfterReport,
+      draftInfo, faultTypes, buildings, mapBuildings: buildings, bldCount, report, submitting, reportDone, submitReport, resetReport, goMineAfterReport,
       queryPhone, myLoading, myList, mySearched, expandedId, loadMine, useDemoPhone, toggleExpand, rating, setStars, followupBusy, submitFollowup,
-      selBuilding, map3dMode, setMap3dView, selectBuilding, selectCenter, liveVal, oneClickReport,
+      reportCluster, selBuilding, map3dMode, setMap3dView, selectBuilding, selectCenter, liveVal, oneClickReport,
       guideList, learningCount, guide, openGuide, closeGuide, isGuideDone, optClass, chooseAnswer, quizAnsweredAll, quizPassed, resetQuiz,
       diagTypes, diagType, diagSymptom, diagRunning, diagResult, diagConsole, runDiagnose,
       wafRules, secEvents, wafOpen,

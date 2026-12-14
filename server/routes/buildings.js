@@ -14,8 +14,9 @@ module.exports = function register(router, ctx) {
   const { db, json } = ctx;
 
   router.get('/api/buildings', (c) => {
+    const incidents = require('../lib/incident').incidents(db.data.tickets);
     const list = (db.data.buildings || []).map(b => ({
-      ...b,
+      ...b, activity:incidents[b.id],
       live: {
         online: b.status === 'fault' ? jitter(b.online, 3, 60, 90) : jitter(b.online, 0.6, 90, 100),
         latency: jitter(b.latency, b.status === 'normal' ? 3 : 10, 2, 120),

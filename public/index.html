@@ -2,31 +2,29 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>宿网通 · 校园宿舍网络故障报修工单系统</title>
   <meta name="description" content="宿舍WiFi、网线故障在线报修，工单流转、网管处理、回访评价全程可溯。">
   <link rel="icon" href="/assets/img/site/favicon.ico">
   <link rel="apple-touch-icon" href="/assets/img/site/favicon-64.png">
-  <link rel="stylesheet" href="/assets/css/main.css?v=1.8.11-fd">
+  <link rel="stylesheet" href="/assets/css/main.css?v=fill-01">
 </head>
 <body>
-<div id="app" v-cloak>
+<div id="app" class="student-site" v-cloak>
 
   <!-- ===================== 顶栏 ===================== -->
   <header class="site-header">
     <a class="brand" href="#home" @click.prevent="go('home')">
-      <img class="brand-seal" src="/assets/img/site/badge.png?v=1.8.11-fd" alt="校徽">
+      <img class="brand-seal" src="/assets/img/site/badge.png?v=1.9.2" alt="校徽">
       <span class="brand-text"><b>宿网通</b><span>校园宿舍网络报修平台</span></span>
     </a>
     <nav class="main-nav">
       <span class="nav-grp">
-        <a v-for="n in navItems.slice(0,4)" :key="n.id" :href="'#'+n.id" :class="{on: activeNav===n.id}" @click.prevent="go(n.id)">{{ n.label }}</a>
+        <a v-for="n in navItems" :key="n.id" :href="'#'+n.id" :class="{on: activeNav===n.id}" @click.prevent="go(n.id)">{{ n.label }}</a>
       </span>
-      <span class="nav-grp">
-        <a v-for="n in navItems.slice(4)" :key="n.id" :href="'#'+n.id" :class="{on: activeNav===n.id}" @click.prevent="go(n.id)">{{ n.label }}</a>
-      </span>
+
     </nav>
-    <div class="header-right">
+    <div class="header-right"><button class="head-help" aria-label="报修助手小宿" @click="toggleAi" :aria-expanded="ai.open">{{ ai.open ? "关闭" : "小宿" }}</button>
       <span class="stu-chip" v-if="student">
         <span class="stu-sid">{{ student.studentId }}</span>
         <span>{{ student.name }}</span>
@@ -34,72 +32,66 @@
       </span>
       <button class="stu-login-btn" v-else type="button" @click="openAuth('pwd')">学生登录</button>
       <a class="admin-link" href="/admin.html">老师 / 后台</a>
-      <button class="ai-entry" @click="toggleAi"><span class="dot"></span>报修助手 · 小宿</button>
     </div>
     <div class="scroll-progress" :style="{width: scrollProgress + '%'}"></div>
   </header>
 
-  <!-- ===================== Hero ===================== -->
-  <section class="hero" id="home">
-    <canvas id="netCanvas"></canvas>
-    <div class="hero-inner">
-      <div class="hero-eyebrow">
-        <span>江苏省张家港中等专业学校 · 网络中心</span>
-        <span>Dormitory Network Ticket System / V1.8.9</span>
-      </div>
-      <h1 class="hero-title">
-        <span class="ln">宿舍网络故障</span>
-        <span class="ln ln-2"><span class="hd-ind">一键</span><em>报修</em></span>
-      </h1>
-      <div class="hero-sub">全程可溯 · 修没修好你说了算</div>
-      <p class="hero-lead">学生口头报修、群里喊一声，故障就此消失在聊天记录里——没有工单，没有流转，没有留痕。<strong>修没修好，谁也说不清。</strong>本平台把每一次上报变成一张可追溯的工单：提交、派单、上门、解决、回访，五个环节全程记录时间与操作人。</p>
-      <div class="hero-actions">
-        <button class="btn" @click="go('report')">立即报修</button>
-        <button class="btn btn-ghost" @click="go('mytickets')">查询我的工单</button>
-      </div>
-      <div class="hero-side">
-        <div class="sla-chips">
-          <span class="sla-chip">响应 <b>{{ summary.sla.response || '2小时内' }}</b></span>
-          <span class="sla-chip">解决 <b>{{ summary.sla.resolve || '24小时内' }}</b></span>
-          <span class="sla-chip">回访 <b>{{ summary.sla.followup || '48小时内' }}</b></span>
+  <div v-if="connectionIssue" class="net-warning" role="status">{{ connectionIssue }} <button @click="retryBoot">重新加载</button></div>
+  <main v-show="page==='home'" id="home">
+    <div class="start-grid">
+      <div class="start-copy"><b v-if="summary.demoMode" style="display:block;color:#a55600;margin-bottom:12px">本机演示 · 数据独立</b>
+        <p class="campus-label">江苏省张家港中等专业学校 · 网络中心</p>
+        <h1>宿舍网络故障<br>一键<em>报修</em></h1>
+        <p class="start-desc">在线提交故障，随时跟踪维修进度。</p>
+        <div class="start-actions">
+          <button class="btn" @click="go('report')">立即报修 <span aria-hidden="true">→</span></button>
+          <button class="btn btn-ghost" @click="go('mytickets')">我的工单</button>
         </div>
-        <div class="hero-live">
-          <div class="hl-head">
-            <span class="hl-dot"></span>楼栋网络 · 实时
-            <span class="hl-meta">5s</span>
-          </div>
-          <div class="hl-grid">
-            <div class="hl-item" v-for="b in buildings" :key="b.id" :class="b.status">
-              <span class="hl-id">{{ b.name }}</span>
-              <span class="hl-bar"></span>
-              <span class="hl-val">{{ b.live ? b.live.online : b.online }}<i>%</i></span>
-            </div>
-          </div>
-          <div class="hl-foot">
-            <span><i class="lg normal"></i>正常 {{ bldCount.normal }}</span>
-            <span><i class="lg warning"></i>告警 {{ bldCount.warning }}</span>
-            <span><i class="lg fault"></i>故障 {{ bldCount.fault }}</span>
-          </div>
-        </div>
+        <p class="start-sla">{{ summary.sla.response || "2小时内响应" }}　·　{{ summary.sla.resolve || "24小时内解决" }}　·　{{ summary.sla.followup || "解决后48小时内回访" }}</p>
       </div>
-      <div class="hero-stats">
-        <div class="hstat"><div class="num">{{ heroStats.total }}</div><div class="lab">累计工单</div></div>
-        <div class="hstat"><div class="num">{{ heroStats.open }}</div><div class="lab">在办工单</div></div>
-        <div class="hstat"><div class="num">{{ heroStats.resolvedRate }}<small>%</small></div><div class="lab">解决率</div></div>
-        <div class="hstat"><div class="num">{{ heroStats.satisfaction }}<small>分</small></div><div class="lab">回访满意度</div></div>
+      <aside class="residence">
+        <div class="res-title"><h2>宿舍网络状态</h2><span>{{ buildingError ? '更新中断' : buildings.length ? '模拟遥测' : '加载中…' }}</span></div>
+        <div class="res-item" v-for="b in buildings" :key="b.id" :class="b.status">
+          <div><b>{{ b.name }}</b><span>{{ buildingError ? '数据过期' : bldStatusName(b.status) }}</span></div>
+          <small class="cluster-flag" v-if="!buildingError && b.activity?.clusters.length">疑似集中故障 · {{ b.activity.open }} 单在办</small>
+          <div class="res-value"><meter min="0" max="100" :value="b.live ? b.live.online : b.online" :aria-label="b.name+'在线率'"></meter><strong>{{ b.live ? b.live.online : b.online }}%</strong></div>
+        </div>
+        <a href="#map" @click.prevent="go('map')">查看 3D 校园与楼栋详情 <span>↗</span></a>
+      </aside>
+    </div>
+    <div class="home-tools">
+      <div class="notice-strip">
+        <b>网络公告</b>
+        <button v-if="annList.length" @click="openAnn(annList[0])">{{ annList[0].title }}</button>
+        <span v-else>{{ noticeError ? '公告暂时不可用' : '暂无公告' }}</span>
+        <a href="#announcements" @click.prevent="go('announcements')">全部公告 →</a>
+      </div>
+      <h2>报修帮助</h2>
+      <div class="support-links">
+        <a v-for="item in helpLinks" :key="item.id" :href="'#'+item.id" @click.prevent="go(item.id)">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path :d="item.icon"/></svg>
+          <div><b>{{ item.label }}</b><small>{{ item.note }}</small></div><span>→</span>
+        </a>
       </div>
     </div>
-  </section>
+  </main>
+  <div class="subnav" v-if="page!=='home'">
+    <a href="#home" @click.prevent="go('home')">← 返回首页</a>
+    <template v-if="activeNav==='guides'">
+      <a v-for="item in helpLinks" :key="item.id" :class="{current:page===item.id}" :href="'#'+item.id" @click.prevent="go(item.id)">{{ item.label }}</a>
+    </template>
+    <a v-else-if="page==='report'" href="#guides" @click.prevent="go('guides')">先看自助排查 →</a>
+  </div>
 
   <!-- ===================== 网络公告（置顶首区） ===================== -->
-  <section class="block" id="announcements">
+  <section class="block" id="announcements" v-show="page==='announcements'">
     <div class="wrap">
       <div class="sec-head reveal">
         <div class="sec-eyebrow">Notice</div>
         <h2 class="sec-title">网络公告</h2>
         <p class="sec-desc">维护通知、系统升级与用网规范，第一时间知晓。</p>
       </div>
-      <div class="ann-list reveal">
+      <div class="ann-list reveal"><p v-if="!annList.length">{{ noticeError ? "公告暂时不可用" : "暂无公告" }}</p>
         <div class="ann-card" v-for="a in visibleAnnList" :key="a.id" @click="openAnn(a)">
           <span class="ann-level" :class="a.level">{{ a.level==='important'?'重要':'通知' }}</span>
           <div class="ann-main"><h4>{{ a.title }}</h4><p>{{ a.body }}</p><div class="ann-meta">{{ a.publisher }} · {{ a.ts }}</div></div>
@@ -112,7 +104,7 @@
   </section>
 
   <!-- ===================== 在线报修 ===================== -->
-  <section class="block" id="report" style="background:rgba(30,111,224,.03)">
+  <section class="block" id="report" v-show="page==='report'" style="background:rgba(30,111,224,.03)">
     <div class="wrap">
       <div class="sec-head reveal">
         <div class="sec-eyebrow">Report</div>
@@ -129,11 +121,17 @@
       <div class="id-banner reveal" v-else>
         <div class="id-info">
           <span class="id-badge">游客模式</span>
-          <span class="id-meta">当前可直接预览并试填报修表单，点击下方<b>「提交工单」</b>时将引导学号实名登录/注册。</span>
+          <span class="id-meta">可以先填再登录。登录后保留草稿，提交前请核对宿舍信息。</span>
         </div>
-        <button class="btn btn-ghost btn-sm" type="button" @click="openAuth('pwd', '学生您好，报修请先登录/注册')">登录 / 注册</button>
+        <button class="btn btn-ghost btn-sm" type="button" @click="openAuth('pwd', '学生您好，报修请先登录/注册')">{{ summary.demoMode===false ? '学号登录' : '登录 / 注册' }}</button>
       </div>
-      <div class="form-card glass reveal">
+      <div class="draft-tip" v-if="draftInfo" role="status">{{ draftInfo }} 退出或切换账号时清除。</div>
+      <aside class="incident-note" v-if="reportCluster && !buildingError" role="status">
+          <b>本楼疑似集中故障 · {{ faultName(reportCluster.type) }}</b>
+          <p>近 30 分钟已有 {{ reportCluster.rooms }} 个房间反馈同类问题，原因尚未核实。已报修可查看进度，其他房间仍可提交。</p>
+          <button type="button" @click="go('mytickets')">查看我的工单 →</button>
+        </aside>
+        <div class="form-card glass reveal">
         <div class="form-grid">
           <div class="field"><label>宿舍楼栋<span class="req">*</span></label>
             <select v-model="report.buildingId"><option value="" disabled>请选择楼栋</option><option v-for="b in buildings" :key="b.id" :value="b.id" :disabled="student && student.gender && b.gender !== student.gender">{{ b.name }}（{{ b.gender }}生）{{ student && student.gender && b.gender !== student.gender ? ' · 不可跨楼报修' : '' }}</option></select>
@@ -161,12 +159,12 @@
   </section>
 
   <!-- ===================== 我的工单 ===================== -->
-  <section class="block" id="mytickets">
+  <section class="block" id="mytickets" v-show="page==='mytickets'">
     <div class="wrap">
       <div class="sec-head reveal">
         <div class="sec-eyebrow">My Tickets</div>
         <h2 class="sec-title">我的工单</h2>
-        <p class="sec-desc">登录后自动加载你名下的全部报修工单与完整时间线；「已解决」的工单可打分回访。</p>
+        <p class="sec-desc">登录后自动加载你名下的全部报修工单与完整时间线；待确认时可评价或申请返工。</p>
       </div>
       <div class="query-bar reveal" v-if="student">
         <span class="mine-who">当前已自动关联实名学号 <b>{{ student.studentId }}</b>（{{ student.name }}）名下工单</span>
@@ -174,7 +172,7 @@
       </div>
       <div class="query-bar reveal" v-else>
         <span class="mine-who">请先登录学生实名账号以查看名下工单与时间线。</span>
-        <button class="btn btn-sm" type="button" @click="openAuth('pwd', '学生您好，查看我的工单请先登录/注册')">前往登录 / 注册</button>
+        <button class="btn btn-sm" type="button" @click="openAuth('pwd', '学生您好，查看我的工单请先登录/注册')">前往{{ summary.demoMode===false ? '学号登录' : '登录 / 注册' }}</button>
       </div>
       <div class="ticket-list reveal" v-if="myList.length">
         <div class="ticket-card" v-for="t in myList" :key="t.id">
@@ -187,11 +185,15 @@
           </div>
           <div class="tc-body" v-if="expandedId===t.id">
             <p class="tc-desc">{{ t.desc }}</p>
+            <div class="repair-info" v-if="t.service && (t.service.count || t.service.due)">
+              <b v-if="t.service.count">已返工 {{ t.service.count }} 次　</b>
+              <span v-if="t.service.due">{{ t.service.phase }}期限：{{ new Date(t.service.due).toLocaleString('zh-CN',{hour12:false}) }}</span>
+            </div>
             <div class="tc-meta">故障类型：{{ faultName(t.faultType) }} ｜ 提交人：{{ t.studentName }} ｜ 维修网管：{{ t.assignee || '待指派' }}</div>
             <div class="timeline">
               <div class="tl-item" v-for="(lg,i) in t.logs" :key="i">
                 <div class="tl-act">{{ lg.action }}<span>{{ lg.actor }}</span></div>
-                <div class="tl-note" v-if="lg.note">{{ lg.note }}</div>
+                <div class="tl-note" v-if="lg.note">{{ lg.note }}<div v-if="lg.previous">上次方案：{{ lg.previous }}</div></div>
                 <div class="tl-ts">{{ fmtTime(lg.ts) }}</div>
               </div>
             </div>
@@ -199,17 +201,24 @@
             <div v-if="t.followUps && t.followUps.length">
               <div class="fu-record" v-for="(f,i) in t.followUps" :key="i">
                 <span class="fu-stars">{{ '★'.repeat(f.rating) }}{{ '☆'.repeat(5-f.rating) }}</span>
-                {{ f.by }}（{{ f.channel==='student'?'学生回访':'管理员回访' }}）：{{ f.comment || '无留言' }}
+                {{ f.by }}（{{ f.channel==='student'?'学生回访':'工作人员代访' }}）：{{ f.comment || '无留言' }}
                 <span class="tl-ts">{{ fmtTime(f.ts) }}</span>
               </div>
             </div>
             <div class="followup-box" v-if="t.status==='resolved'">
-              <h5>维修已完成，请评价回访</h5>
-              <div class="stars"><button v-for="n in 5" :key="n" :class="{on: rating.stars>=n}" @click="setStars(n)">★</button></div>
-              <textarea v-model="rating.comment" placeholder="说说维修效果与服务体验（选填）" maxlength="200"></textarea>
-              <button class="btn btn-green btn-sm" :disabled="followupBusy" @click="submitFollowup(t)">{{ followupBusy ? '提交中…' : '提交评价' }}</button>
+              <h5>网络恢复了吗？</h5>
+              <div class="result-choice" v-if="t.service">
+                <button type="button" :aria-pressed="rating.result==='fixed'" @click="rating.result='fixed'">已修好，去评价</button>
+                <button type="button" :aria-pressed="rating.result==='rework'" @click="rating.result='rework'">还没修好，申请返工</button>
+              </div>
+              <p v-else>维修确认服务正在更新，请稍后刷新。</p>
+              <div class="stars" v-if="rating.result==='fixed'"><button v-for="n in 5" :key="n" :aria-label="n+'星'" :class="{on:rating.stars>=n}" @click="setStars(n)">★</button></div>
+              <template v-if="rating.result">
+                <textarea v-model="rating.comment" :placeholder="rating.result==='rework' ? '请说明还存在哪些问题（必填）' : '维修体验（选填）'" maxlength="200"></textarea>
+                <button class="btn btn-sm" :disabled="followupBusy" @click="submitFollowup(t)">{{ followupBusy ? '提交中…' : rating.result==='fixed' ? '确认修复并提交评价' : '提交返工申请' }}</button>
+              </template>
             </div>
-            <div class="fu-done" v-if="t.status==='closed'">✓ 工单已回访关闭，感谢你的评价</div>
+            <div class="fu-done" v-if="t.status==='closed'">{{ t.followUps?.length ? '已确认修复，工单已归档' : '工单已关闭 · ' + (t.service?.reason || '请查看处理记录') }}</div>
           </div>
         </div>
       </div>
@@ -218,7 +227,7 @@
   </section>
 
   <!-- ===================== 宿舍网络状态 ===================== -->
-  <section class="block" id="map" style="background:rgba(30,111,224,.03)">
+  <section class="block" id="map" v-show="page==='map'" style="background:rgba(30,111,224,.03)">
     <div class="wrap">
       <div class="sec-head reveal">
         <div class="sec-eyebrow">Network 3D</div>
@@ -255,13 +264,18 @@
           <div class="ms-row" v-if="selBuilding.id!=='CENTER'"><span>楼层交换机</span><b>{{ selBuilding.switchCount }} 台</b></div>
           <div class="ms-row"><span>运行状态</span><span class="st" :class="bldStatusClass(selBuilding.status)">{{ bldStatusName(selBuilding.status) }}</span></div>
           <div class="ms-note">{{ selBuilding.note }}</div>
+          <div v-if="selBuilding.activity" class="incident-note">
+            <b>在办 {{ selBuilding.activity.open }} 单 · 紧急 {{ selBuilding.activity.urgent }} 单</b>
+            <p v-if="buildingError">数据延迟，请稍后核对。</p>
+            <p v-for="c in selBuilding.activity.clusters" :key="c.type" v-else>近 30 分钟 {{ c.rooms }} 个房间反馈{{ faultName(c.type) }}，疑似集中故障，待核实。</p>
+          </div>
           <button class="btn btn-sm" v-if="selBuilding.id!=='CENTER'" @click="oneClickReport">一键报修此楼</button>
         </div>
         <div class="map-side glass" v-else>
           <h4>全校宿舍网络概览</h4>
           <div class="ms-sub">正常 {{ bldCount.normal }} 栋 · 告警 {{ bldCount.warning }} 栋 · 故障 {{ bldCount.fault }} 栋</div>
           <div class="ms-mini-list">
-            <div class="ms-mini-item" v-for="b in buildings" :key="b.id" @click="selectBuilding(b)">
+            <div class="ms-mini-item" tabindex="0" role="button" @keydown.enter="selectBuilding(b)" v-for="b in buildings" :key="b.id" @click="selectBuilding(b)">
               <div>
                 <b>{{ b.name }}</b>
                 <span>{{ b.live ? b.live.latency : b.latency }}ms · 丢包 {{ b.live ? b.live.loss : b.loss }}%</span>
@@ -289,27 +303,37 @@
   </section>
 
   <!-- ===================== 自助排查指南 ===================== -->
-  <section class="block" id="guides">
+  <section class="block" id="guides" v-show="page==='guides'">
     <div class="wrap">
       <div class="sec-head reveal">
         <div class="sec-eyebrow">Self-help</div>
         <h2 class="sec-title">自助排查指南 <span style="font-size:14px;color:var(--ink-50);font-family:var(--sans)">· 已有 {{ learningCount }} 人次学习</span></h2>
-        <p class="sec-desc">报修前先自查，九成问题不用等网管。每课附自测题，答对即打卡。</p>
+        <p class="sec-desc">按现象查看排查步骤，完成自测即可打卡。</p>
       </div>
       <div class="guide-grid reveal">
-        <div class="guide-card" v-for="g in guideList" :key="g.id" @click="openGuide(g.id)">
-          <span class="gc-bar"></span>
-          <span class="gc-badge" :class="{ 'is-outline': g.tag !== '自助' }">{{ g.tag }}</span>
-          <h4>{{ g.title }}</h4>
-          <p>{{ g.summary }}</p>
-          <div class="gc-foot"><span>约 {{ g.minutes }} 分钟 · {{ g.quizCount }} 题</span><span class="gc-done" v-if="isGuideDone(g.id)">✓ 已学完</span><span v-else>{{ g.done }} 人打卡</span></div>
-        </div>
+        <button type="button" class="guide-card" v-for="g in guideList" :key="g.id" @click="openGuide(g.id)">
+          <span class="gc-top">
+            <svg class="gc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path v-if="g.id==1" d="M2 8Q12 -1 22 8M5 12Q12 5.5 19 12M8 16Q12 12 16 16M12 19v1"/>
+              <path v-else-if="g.id==2" d="M5 3h14v9l-4 4H9l-4-4zM9 3v5m3-5v5m3-5v5M12 16v5"/>
+              <path v-else-if="g.id==3" d="M4 10h16v11H4zM7 10V7a5 5 0 0 1 10 0v3M12 14v3"/>
+              <path v-else d="M2 12h5l3-8 4 16 3-8h5"/>
+            </svg>
+            <strong>{{ g.title }}</strong>
+          </span>
+          <span class="gc-tip">{{ ({1:'先确认飞行模式已关闭，再重新连接 ZX-Dorm。能连上却打不开网页？检查是否需要校园网认证。',2:'先看网口指示灯。灯不亮时，重新插紧两端，再换一根能正常使用的网线试试。',3:'先关闭移动数据，确认已连上校园网。打开浏览器，看看是否出现校园网登录提示。',4:'在同一位置换一台设备试试。若室友也同时掉线，记下发生时间和受影响的房间。'})[g.id] || g.summary }}</span>
+          <span class="gc-foot"><span>约 {{ g.minutes }} 分钟 · {{ g.quizCount }} 题 · {{ isGuideDone(g.id) ? '已学完' : g.done + ' 人打卡' }}</span><b>查看步骤 →</b></span>
+        </button>
+      </div>
+      <div class="help-next">
+        <div><strong>还是连不上？</strong><p>先看看楼栋是否有告警。报修时写上故障时间和试过的方法，方便老师排查。</p></div>
+        <div class="help-actions"><button class="btn btn-ghost" @click="go('map')">网络状态</button><button class="btn" @click="go('report')">在线报修 →</button></div>
       </div>
     </div>
   </section>
 
   <!-- ===================== 故障诊断演示 ===================== -->
-  <section class="block" id="diagnose" style="background:rgba(30,111,224,.03)">
+  <section class="block" id="diagnose" v-show="page==='diagnose'" style="background:rgba(30,111,224,.03)">
     <div class="wrap">
       <div class="sec-head reveal">
         <div class="sec-eyebrow">Diagnosis</div>
@@ -368,16 +392,16 @@
   </section>
 
   <!-- ===================== 报修流程（Flashduty 式全屏吸顶滚动切换） ===================== -->
-  <section class="block fd-flow-block" id="flow">
+  <section class="block fd-flow-block" id="flow" v-show="page==='flow'">
     <div class="fd-scroll-runway" id="flowTrack">
       <div class="fd-pin-viewport">
         <div class="wrap fd-pin-inner">
           <div class="sec-head">
             <div class="sec-eyebrow">Workflow</div>
-            <h2 class="sec-title">五步闭环，<em>修好为止</em></h2>
-            <p class="sec-desc">向下滚动页面或点击左侧步骤，逐级展开工单全流程。</p>
+            <h2 class="sec-title">报修流程<em> · 从提交到回访</em></h2>
+            <p class="sec-desc"><span class="flow-mouse">在卡片上滚动鼠标，或点击步骤切换示例。</span><span class="flow-touch">左右滑动示例卡片，或点击步骤切换。</span></p>
           </div>
-          <div class="fd-sticky-stage">
+          <div class="fd-sticky-stage" @wheel="wheelFlow">
           <div class="fd-acc-col">
             <div class="fd-acc-list">
               <div v-for="(s, idx) in flowSteps" :key="s.no" class="fd-acc-item" :class="{ active: activeFlowStep === idx }" @click="jumpFlowStep(idx)">
@@ -386,13 +410,13 @@
                   <span class="fd-acc-title">{{ s.title }}</span>
                   <span class="fd-acc-en">{{ s.en }}</span>
                 </button>
-                <div class="fd-acc-body">
+                <div class="fd-acc-body" :inert="activeFlowStep !== idx">
                   <div class="fd-acc-inner">
                     <p>{{ s.lead }}{{ s.sub }}</p>
                     <a class="fd-acc-link" :href="'#' + s.target" @click.stop.prevent="go(s.target)">{{ s.cta }} <span>→</span></a>
                   </div>
                 </div>
-                <div class="fd-acc-bar"><i :style="{ width: activeFlowStep === idx ? (flowStepProgress + '%') : '0%' }"></i></div>
+                <div class="fd-acc-bar"><i :style="{ width: activeFlowStep === idx ? '100%' : '0%' }"></i></div>
               </div>
             </div>
             <div class="fd-acc-chips">
@@ -401,7 +425,7 @@
           </div>
 
           <div class="fd-visual-col">
-            <div class="fd-visual-stage">
+            <div class="fd-visual-stage" :style="{ '--fd-p': activeFlowStep / (flowSteps.length - 1) }" @touchstart.passive="startFlowSwipe" @touchend.passive="endFlowSwipe" @touchcancel="endFlowSwipe">
               <div class="fd-stage-dots" aria-hidden="true">
                 <span v-for="(s, idx) in flowSteps" :key="s.no" :class="{ on: activeFlowStep === idx }" @click="jumpFlowStep(idx)"></span>
               </div>
@@ -410,18 +434,18 @@
               <div class="fd-slide" :class="flowSlideClass(0)">
                 <div class="fd-float f-tl">
                   <div class="fd-f-hd"><i class="fd-ico ok">✓</i><span>学籍实名核验</span></div>
-                  <div class="fd-f-val">225609327 · 已绑定</div>
-                  <div class="fd-f-sub">限本人宿舍楼栋 · 防冒充恶作剧</div>
+                  <div class="fd-f-val">已核对学籍</div>
+                  <div class="fd-f-sub">预选楼栋 · 房间号需手动填写</div>
                 </div>
                 <div class="fd-main-win">
                   <div class="fd-win-bar">
                     <span class="fd-dots"><i></i><i></i><i></i></span>
                     <span class="fd-win-title">宿网通 · 在线报修单</span>
-                    <span class="fd-win-badge b-blue">秒级生成工单</span>
+                    <span class="fd-win-badge b-blue">提交后生成工单号</span>
                   </div>
                   <div class="fd-win-body">
                     <div class="fd-ui-row">
-                      <div class="fd-ui-pill on">学号实名自动填充</div>
+                      <div class="fd-ui-pill on">自动关联学号</div>
                       <div class="fd-ui-mono">NO. GX20261120001</div>
                     </div>
                     <div class="fd-ui-grid2">
@@ -441,7 +465,7 @@
               <!-- Slide 02: 中心派单 -->
               <div class="fd-slide" :class="flowSlideClass(1)">
                 <div class="fd-float f-tr">
-                  <div class="fd-f-hd"><i class="fd-ico acc">◎</i><span>专长智能路由</span></div>
+                  <div class="fd-f-hd"><i class="fd-ico acc">◎</i><span>值班分工示例</span></div>
                   <div class="fd-f-grid2">
                     <div><b>无线核心</b><span>林明远老师</span></div>
                     <div><b>接入交换</b><span>陈晓东老师</span></div>
@@ -453,7 +477,7 @@
                   <div class="fd-win-bar">
                     <span class="fd-dots"><i></i><i></i><i></i></span>
                     <span class="fd-win-title">图文中心 · 工单调度队列</span>
-                    <span class="fd-win-badge b-blue">自动分派</span>
+                    <span class="fd-win-badge b-blue">已派单</span>
                   </div>
                   <div class="fd-win-body">
                     <div class="fd-q-row on"><span class="fd-q-dot acc"></span><b>#GX20261120001</b><span>男生楼 M1 · 305 · WiFi掉线</span><em>林明远老师</em></div>
@@ -475,7 +499,7 @@
               <!-- Slide 03: 上门处理 -->
               <div class="fd-slide" :class="flowSlideClass(2)">
                 <div class="fd-float f-tl">
-                  <div class="fd-f-hd"><i class="fd-ico acc">◈</i><span>楼层定位同步</span></div>
+                  <div class="fd-f-hd"><i class="fd-ico acc">◈</i><span>故障位置示例</span></div>
                   <div class="fd-f-val">男生楼 M1 · 3F</div>
                   <div class="fd-f-sub">接入交换机 SW-M1 · VLAN 20</div>
                 </div>
@@ -489,12 +513,12 @@
                     <div class="fd-ui-timeline">
                       <div class="fd-tl-item done"><span>14:05</span><div><b>网管已接单出发</b><small>林明远老师携测线仪与备用面板 AP 前往男生楼 3F</small></div></div>
                       <div class="fd-tl-item done"><span>14:18</span><div><b>现场定位根因</b><small>305 室面板 AP 供电端口接触不良，PoE 功率波动</small></div></div>
-                      <div class="fd-tl-item now"><span>14:29</span><div><b>修复并同步时间线</b><small>重压六类水晶头并切换备用口，进展实时推送学生端</small></div></div>
+                      <div class="fd-tl-item now"><span>14:29</span><div><b>修复并同步时间线</b><small>重压六类水晶头并切换备用口，已记录处理进展</small></div></div>
                     </div>
                   </div>
                 </div>
                 <div class="fd-float f-br">
-                  <div class="fd-f-hd"><i class="fd-ico ok">●</i><span>学生端实时可见</span></div>
+                  <div class="fd-f-hd"><i class="fd-ico ok">●</i><span>学生端可查看</span></div>
                   <div class="fd-f-val">已同步 3 条进展</div>
                   <div class="fd-f-sub">告别盲等 · 每一步留痕可溯</div>
                 </div>
@@ -510,8 +534,8 @@
                 <div class="fd-main-win">
                   <div class="fd-win-bar">
                     <span class="fd-dots"><i></i><i></i><i></i></span>
-                    <span class="fd-win-title">链路复检 · 修复验证报告</span>
-                    <span class="fd-win-badge b-mint">已解决</span>
+                    <span class="fd-win-title">维修记录 · 复测示例</span>
+                    <span class="fd-win-badge b-mint">待确认</span>
                   </div>
                   <div class="fd-win-body">
                     <div class="fd-ui-metrics">
@@ -520,22 +544,22 @@
                       <div class="fd-m-box"><span>修复后时延</span><b class="good">11.2 ms</b></div>
                       <div class="fd-m-box"><span>当前丢包率</span><b class="good">0.1%</b></div>
                     </div>
-                    <div class="fd-ui-cell"><span>处置方案归档</span><b>更换 305 室超五类短跳线，重连 SW-M1 Gi0/12 端口，连续 100 包 Ping 零丢包。</b></div>
-                    <div class="fd-ui-toast ok">✓ 链路验证通过 · 根因已结构化归档 · 通知学生回访</div>
+                    <div class="fd-ui-cell"><span>处置方案归档</span><b>重新压接 305 室面板 AP 网线并切换备用口，复测无线连接稳定。</b></div>
+                    <div class="fd-ui-toast ok">✓ 已提交维修方案，等待学生确认</div>
                   </div>
                 </div>
                 <div class="fd-float f-bl">
-                  <div class="fd-f-hd"><i class="fd-ico acc">▤</i><span>沉淀排障知识库</span></div>
-                  <div class="fd-f-sub">典型故障方案自动反哺「小宿 AI」与自助指南</div>
+                  <div class="fd-f-hd"><i class="fd-ico acc">▤</i><span>仍未恢复？</span></div>
+                  <div class="fd-f-sub">在原工单中说明情况并申请返工</div>
                 </div>
               </div>
 
               <!-- Slide 05: 回访评价 -->
               <div class="fd-slide" :class="flowSlideClass(4)">
                 <div class="fd-float f-tl">
-                  <div class="fd-f-hd"><i class="fd-ico warn">★</i><span>全校回访满意度</span></div>
-                  <div class="fd-f-val">{{ heroStats.satisfaction || '4.9' }} / 5.0 分</div>
-                  <div class="fd-f-sub">真实学生评分直连运维大屏</div>
+                  <div class="fd-f-hd"><i class="fd-ico warn">★</i><span>学生回访满意度</span></div>
+                  <div class="fd-f-val">{{ summary.ticketStats.satisfaction || '—' }} / 5.0 分</div>
+                  <div class="fd-f-sub">评分计入学生满意度统计</div>
                 </div>
                 <div class="fd-main-win">
                   <div class="fd-win-bar">
@@ -563,8 +587,15 @@
           </div>
         </div>
         <div class="fd-scroll-hint">
-          <span class="fd-hint-idx">STEP 0{{ activeFlowStep + 1 }} / 05</span>
-          <span class="fd-hint-tip">{{ activeFlowStep < 4 ? '继续向下滚动切换下一步 ↓' : '已完成五步闭环，继续向下浏览 ↓' }}</span>
+          <span class="fd-hint-idx" aria-live="polite">STEP 0{{ activeFlowStep + 1 }} / 05</span>
+          <div class="fd-controls">
+            <button type="button" :disabled="activeFlowStep===0" @click="jumpFlowStep(activeFlowStep-1)">← 上一步</button>
+            <button type="button" :disabled="activeFlowStep===flowSteps.length-1" @click="jumpFlowStep(activeFlowStep+1)">下一步 →</button>
+          </div>
+        </div>
+        <div class="help-next">
+          <div><strong>服务时限</strong><p>{{ summary.sla.response || "2小时内响应" }}　·　{{ summary.sla.resolve || "24小时内解决" }}　·　{{ summary.sla.followup || "解决后48小时内回访" }}</p></div>
+          <div class="help-actions"><button class="btn btn-ghost" @click="go('mytickets')">我的工单</button><button class="btn" @click="go('report')">在线报修 →</button></div>
         </div>
       </div>
     </div>
@@ -572,7 +603,7 @@
   </section>
 
   <!-- ===================== 文明上网倡议 ===================== -->
-  <section class="block" id="pledge" style="background:rgba(30,111,224,.03)">
+  <section class="block" id="pledge" v-show="page==='pledge'" style="background:rgba(30,111,224,.03)">
     <div class="wrap">
       <div class="sec-head reveal">
         <div class="sec-eyebrow">Pledge</div>
@@ -606,12 +637,12 @@
   <footer class="site-footer">
     <div class="footer-grid">
       <div class="footer-brand">
-        <img class="footer-badge" src="/assets/img/site/badge.png?v=1.8.11-fd" alt="校徽">
+        <img class="footer-badge" src="/assets/img/site/badge.png?v=1.9.2" alt="校徽">
         <div>
           <b>宿网通 · 校园宿舍网络故障报修工单系统</b>
           <p>江苏省张家港中等专业学校（江苏联合职业技术学院张家港分院）</p>
           <p>{{ summary.facts.center }}</p>
-          <p style="color:#7B96FF">{{ summary.facts.idea }}</p>
+          
         </div>
       </div>
       <div class="footer-col">
@@ -621,17 +652,22 @@
         <p>{{ summary.facts.wifi }}</p>
       </div>
       <div class="footer-col">
-        <h5>快速入口</h5>
-        <a href="#report" @click.prevent="go('report')">在线报修</a>
-        <a href="#mytickets" @click.prevent="go('mytickets')">我的工单</a>
+        <h5>更多服务</h5>
+        <a href="#pledge" @click.prevent="go('pledge')">文明上网倡议</a>
+        <a href="#flow" @click.prevent="go('flow')">报修流程</a>
         <a href="/admin.html">老师 / 后台</a>
         <a href="/noc.html">工单态势大屏</a>
       </div>
     </div>
-    <div class="footer-bottom">校训：{{ summary.facts.motto }} ｜ 信息工程系 · 网络中心 共建 ｜ 毕业设计演示系统 · 数据为本地模拟</div>
+    <div class="footer-bottom">宿网通 · 校园网络服务　｜　教学演示系统，网络遥测为模拟数据</div>
   </footer>
 
-  <!-- ===================== AI 助手 ===================== -->
+  <!-- ===================== AI 助手（左下角校徽悬浮入口） ===================== -->
+  <button type="button" class="ai-fab" v-show="ai.open || (!editing && !auth.open && !cap.open && !annModal.open && !guide.open)" :class="{open: ai.open}" @click="toggleAi" title="报修助手 · 小宿" aria-label="打开报修助手小宿">
+    <img class="ai-fab-badge" src="/assets/img/site/badge.png?v=1.9.2" alt="报修助手小宿">
+    <span class="ai-fab-dot" aria-hidden="true"></span>
+    <span class="ai-fab-tip">报修助手 · 小宿</span>
+  </button>
   <div class="ai-panel" v-if="ai.open">
     <div class="ai-head"><b>报修助手 · 小宿</b><span>工单查询 / 故障解答</span><button class="ai-close" @click="toggleAi">×</button></div>
     <div class="ai-body" ref="aiBodyEl">
@@ -685,35 +721,36 @@
     <div>您的短信验证码为：<span class="sms-code">{{ smsBanner.code }}</span>（5分钟内有效）</div>
   </div>
 
-  <!-- ===================== 学生实名登录 / 注册 / 找回密码弹窗 ===================== -->
+  <!-- 学生认证 -->
   <div class="overlay" v-if="auth.open" @click.self="auth.open=false">
     <div class="modal auth-modal">
       <button class="modal-close" type="button" @click="auth.open=false">×</button>
-      <div class="auth-kicker">Student Identity Verification</div>
+      <div class="auth-kicker">校园服务</div>
       <h3 class="auth-title">{{ auth.tab==='reg' ? '学籍实名创建账号' : (auth.tab==='reset' ? '找回账号与重置密码' : '学生实名登录') }}</h3>
       <div class="m-meta">江苏省张家港中等专业学校 · 宿舍网络报修系统（学籍实名制，防恶意刷单）</div>
       <div class="auth-prompt-tip" v-if="auth.promptTip">{{ auth.promptTip }}</div>
 
-      <div class="auth-tabs">
+      <div class="auth-tabs" v-if="summary.demoMode !== false">
         <button type="button" class="auth-tab" :class="{on: auth.tab==='pwd'}" @click="switchAuthTab('pwd')">学号密码登录</button>
         <button type="button" class="auth-tab" :class="{on: auth.tab==='sms'}" @click="switchAuthTab('sms')">手机验证码</button>
         <button type="button" class="auth-tab" :class="{on: auth.tab==='reg'}" @click="switchAuthTab('reg')">实名创建账号</button>
       </div>
 
+      <p v-if="summary.demoMode===false" class="m-meta">短信服务尚未接入。请用学号登录，注册或找回账号请联系网络中心。</p>
       <!-- Tab 1: 学号密码登录 -->
       <div v-if="auth.tab==='pwd'">
-        <div class="field" style="margin-bottom:12px"><label>学校学号<span class="req">*</span></label><input v-model.trim="auth.lSid" placeholder="请输入9位学号，如 225609327" maxlength="16" @keyup.enter="doStudentLoginPwd"></div>
+        <div class="field" style="margin-bottom:12px"><div class="pwd-head"><label>学校学号<span class="req">*</span></label><button class="fill-student" type="button" :disabled="auth.busy" @click="fillDemoPwd">填充测试账号</button></div><input v-model.trim="auth.lSid"  placeholder="请输入9位学号" maxlength="16" @keyup.enter="doStudentLoginPwd"></div>
         <div class="field" style="margin-bottom:16px">
-          <div class="pwd-head"><label>登录密码<span class="req">*</span></label><button type="button" class="link-btn" @click="switchAuthTab('reset')">忘记学号或密码？手机号找回</button></div>
-          <input v-model="auth.lPwd" type="password" placeholder="请输入密码（演示默认 123456）" maxlength="32" @keyup.enter="doStudentLoginPwd">
+          <div class="pwd-head"><label>登录密码<span class="req">*</span></label><button type="button" v-if="summary.demoMode !== false" class="link-btn" @click="switchAuthTab('reset')">忘记学号或密码？手机号找回</button></div>
+          <input v-model="auth.lPwd" type="password" placeholder="请输入密码" maxlength="32" @keyup.enter="doStudentLoginPwd">
         </div>
         <button type="button" class="btn" style="width:100%" :disabled="auth.busy" @click="doStudentLoginPwd">{{ auth.busy ? '登录中…' : '学号登录' }}</button>
-        <div class="demo-bar"><span>快捷演示：</span><button type="button" class="demo-pill" @click="fillDemoPwd">填入 225609327 吴家羽</button></div>
+        
       </div>
 
       <!-- Tab 2: 手机验证码登录 -->
       <div v-if="auth.tab==='sms'">
-        <div class="field" style="margin-bottom:12px"><label>绑定手机号<span class="req">*</span></label><input v-model.trim="auth.sPhone" placeholder="请输入11位手机号，如 13812345678" maxlength="11"></div>
+        <div class="field" style="margin-bottom:12px"><label>绑定手机号<span class="req">*</span></label><input v-model.trim="auth.sPhone" placeholder="请输入11位手机号" maxlength="11"></div>
         <div class="field" style="margin-bottom:16px">
           <label>短信验证码<span class="req">*</span></label>
           <div class="sms-row">
@@ -722,7 +759,7 @@
           </div>
         </div>
         <button type="button" class="btn" style="width:100%" :disabled="auth.busy" @click="doStudentLoginSms">{{ auth.busy ? '登录中…' : '验证码登录' }}</button>
-        <div class="demo-bar"><span>快捷演示：</span><button type="button" class="demo-pill" @click="fillDemoSms">填入吴家羽手机号 13812345678</button></div>
+        
       </div>
 
       <!-- Tab 3: 实名创建账号（两步：学籍核验 → 人机拼图 → 短信确认） -->
@@ -733,19 +770,14 @@
         </div>
         <div v-if="auth.regStep===1">
           <div class="form-grid" style="gap:10px 12px">
-            <div class="field"><label>学校学号<span class="req">*</span></label><input v-model.trim="auth.rSid" placeholder="如 225609320" maxlength="16"></div>
+            <div class="field"><label>学校学号<span class="req">*</span></label><input v-model.trim="auth.rSid" placeholder="请输入本人学号" maxlength="16"></div>
             <div class="field"><label>真实姓名<span class="req">*</span></label><input v-model.trim="auth.rName" placeholder="须与学籍一致" maxlength="20"></div>
-            <div class="field full"><label>身份证号（18位 · 核验身份防小号）<span class="req">*</span></label><input v-model.trim="auth.rIdCard" placeholder="18位身份证号（国标校验，入库仅存脱敏哈希）" maxlength="18"></div>
+            <div class="field full"><label>身份证号（18位 · 核验身份防小号）<span class="req">*</span></label><input v-model.trim="auth.rIdCard" placeholder="18位身份证号（国标校验·仅存哈希）" maxlength="18"></div>
             <div class="field"><label>手机号<span class="req">*</span></label><input v-model.trim="auth.rPhone" placeholder="11位手机号" maxlength="11"></div>
             <div class="field"><label>设置密码<span class="req">*</span></label><input v-model="auth.rPwd" type="password" placeholder="至少6位" maxlength="32"></div>
           </div>
           <button type="button" class="btn" style="width:100%;margin-top:14px" :disabled="auth.busy" @click="doRegStep1">{{ auth.busy ? '核验中…' : '核验学籍并创建账号' }}</button>
-          <div class="demo-bar">
-            <span>答辩演示：</span>
-            <button type="button" class="demo-pill" @click="fillRegOk">正常注册演示（225609320 王圣康）</button>
-            <button type="button" class="demo-pill warn" @click="fillRegFake">测试人物错误（225609309 张少泽）</button>
-            <button type="button" class="demo-pill warn" @click="fillRegDup">测试重复注册小号（225609309 张韶泽）</button>
-          </div>
+          
         </div>
         <div v-else>
           <div class="found-box">
@@ -780,12 +812,7 @@
             </div>
           </div>
           <button type="button" class="btn" style="width:100%" :disabled="auth.busy" @click="doResetStep1">验证并找回账号</button>
-          <div class="demo-bar">
-            <span>快捷演示：</span>
-            <button type="button" class="demo-pill" @click="fillFgtOk">填入 13812345678（吴家羽）</button>
-            <button type="button" class="demo-pill warn" @click="fillFgtUnknown">测试未绑定手机号</button>
-            <button type="button" class="link-btn" style="margin-left:auto" @click="switchAuthTab('pwd')">← 返回登录</button>
-          </div>
+          
         </div>
         <div v-else>
           <div class="found-box">
@@ -825,12 +852,21 @@
     </div>
   </div>
 
+  <!-- ===================== 手机端底部固定快捷导航栏（仅 <=860px 显示） ===================== -->
+  <nav class="mobile-tabbar" aria-label="手机端快捷导航">
+    <a href="#home" @click.prevent="go('home')" class="mtab-item"><span class="mtab-ic">⌂</span><span>首页</span></a>
+    <a href="#map" @click.prevent="go('map')" class="mtab-item"><span class="mtab-ic">◈</span><span>3D校园</span></a>
+    <a href="#report" @click.prevent="go('report')" class="mtab-item primary"><span class="mtab-ic">＋</span><span>立即报修</span></a>
+    <a href="#mytickets" @click.prevent="go('mytickets')" class="mtab-item"><span class="mtab-ic">≡</span><span>我的工单</span></a>
+    <a href="#guides" @click.prevent="go('guides')" class="mtab-item"><span class="mtab-ic">?</span><span>帮助中心</span></a>
+  </nav>
+
   <!-- ===================== Toast ===================== -->
   <div class="toast" :class="[toastType, toastShow?'show':'']">{{ toastMsg }}</div>
 
 </div>
 
-<script src="/assets/vendor/vue.global.prod.js?v=1.8.11-fd"></script>
-<script src="/assets/js/portal.js?v=1.8.11-fd"></script>
+<script src="/assets/vendor/vue.global.prod.js?v=fill-01"></script>
+<script src="/assets/js/portal.js?v=fill-01"></script>
 </body>
 </html>

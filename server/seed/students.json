@@ -1,30 +1,30 @@
 [
   {
     "id": 1,
-    "studentId": "225609327",
-    "name": "吴家羽",
+    "studentId": "910000055",
+    "name": "同学55",
     "className": "计算机223班",
-    "phone": "13812345678",
-    "salt": "swt223demo",
-    "passwordHash": "1683d3366733b9f3076d4396baf825a1d17d7a9e02e7cc14eeeab87059bd8838",
-    "idCardHash": "3183c16d1545c34e9a32acd6f848cc0d80f192949ad3aadd2f80ade245f1d18f",
-    "idCardMask": "320582********0272",
+    "phone": "13900000001",
+    "salt": "sample-only-0",
+    "passwordHash": "718df0739be5b100f2f74c99964b8277292fd3b03d362ad0b04a84c73aa08296",
+    "idCardHash": "6860163a5b489ce2dba28de9c575c529495399cee3579a19f8c82b51273cba84",
+    "idCardMask": "320582************",
     "createdAt": "2026-11-01T09:00:00",
     "gender": "男",
-    "idCardSalt": "swt223demo"
+    "idCardSalt": "sample-only-0"
   },
   {
     "id": 2,
-    "studentId": "225609309",
-    "name": "张韶泽",
+    "studentId": "910000019",
+    "name": "同学19",
     "className": "计算机223班",
-    "phone": "13812345679",
-    "salt": "swt223demo",
-    "passwordHash": "1683d3366733b9f3076d4396baf825a1d17d7a9e02e7cc14eeeab87059bd8838",
-    "idCardHash": "c3766196e6b35b66cbd7f6e8e635d5cae2d0b0df47864d75a13603aa90becd21",
-    "idCardMask": "320582********0117",
+    "phone": "13900000002",
+    "salt": "sample-only-1",
+    "passwordHash": "279155d75ad13e4fd881a87546fec0d18d58f40bc2ed1d98d8ae167a644b3115",
+    "idCardHash": "55dc366d600c232d0c9067c1aebe833bd9890be3865e3d2e80d87b51ee704985",
+    "idCardMask": "320582************",
     "createdAt": "2026-11-01T09:05:00",
     "gender": "男",
-    "idCardSalt": "swt223demo"
+    "idCardSalt": "sample-only-1"
   }
 ]

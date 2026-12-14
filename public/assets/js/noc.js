@@ -1,15 +1,31 @@
 'use strict';
-/* 宿网通 · 宿舍网络报修运维大屏 v1.6.0（冷白 GRID + 实时演练 + 值班接单联动） */
+/* 宿网通 · 宿舍网络报修运维大屏（冷白 GRID + 实时演练 + 值班接单联动） */
 const { createApp, reactive, ref, computed, nextTick, watch, onMounted } = Vue;
 
+// 每个数据源分别记录新鲜度；失败时保留最后一份数据。
+const feeds = reactive({});
+const online = ref(navigator.onLine);
 async function request(url) {
-  const res = await fetch(url);
-  const json = await res.json();
-  if (!json.ok) throw new Error(json.error || '请求失败');
-  return json.data;
+  const key = url.split('?')[0];
+  feeds[key] ||= { at:0, failed:false, pending:false };
+  const feed = feeds[key];
+  if (feed.pending) throw new Error('更新中');
+  feed.pending = true;
+  try {
+    const res = await fetch(url, {signal:AbortSignal.timeout(4500), cache:'no-store'});
+    const json = await res.json();
+    if (!res.ok || !json.ok) throw new Error('更新失败');
+    feed.at = Date.now(); feed.failed = false;
+    return json.data;
+  } catch (err) {
+    feed.failed = true;
+    throw err;
+  } finally {
+    feed.pending = false;
+  }
 }
 
-const STATUS = { pending: '待派单', assigned: '已派单', processing: '处理中', resolved: '已解决', closed: '已关闭' };
+const STATUS = { pending: '待派单', assigned: '已派单', processing: '处理中', resolved: '待确认', closed: '已关闭' };
 const FAULT = { wifi: 'WiFi故障', cable: '网线故障', port: '墙面端口', auth: '认证问题', speed: '网速慢/掉线', other: '其他' };
 const TYPE_INFO = {
   router: { n: '路由器', c: '#0A0A0A' },
@@ -29,8 +45,29 @@ const TOOLTIP = { backgroundColor: '#FFFFFF', borderColor: '#0A0A0A', borderWidt
 
 createApp({
   setup() {
+    const compact = ref(location.hash!=='#detail');
+    const full = ref(false);
+    document.addEventListener('fullscreenchange',()=>{full.value=!!document.fullscreenElement});
+    async function fullscreen(){
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else { compact.value=true; controls.value=false; await document.documentElement.requestFullscreen(); }
+      } catch { pushNotif('danger','全屏未开启','请按 F11 切换全屏','浏览器未允许自动全屏',false); }
+    }
+    const controls = ref(false), now = ref(Date.now());
+    const lastTime = key => feeds[key]?.at ? fmtClock(feeds[key].at) : '—';
+    const lastTopo = computed(() => lastTime('/api/network/topology'));
+    const lastStats = computed(() => lastTime('/api/tickets/stats/summary'));
+    const feedState = computed(() => {
+      if (!online.value) return '连接中断';
+      const sources = Object.values(feeds);
+      if (sources.length && sources.every(f=>f.failed)) return '连接中断';
+      if (sources.some(f=>f.failed || (f.at && now.value - f.at > 11000))) return '数据延迟';
+      return sources.length < 6 || sources.some(f=>!f.at) ? '连接中' : '正常';
+    });
     const clock = ref(''), dateStr = ref('');
     function tickClock() {
+      now.value = Date.now();
       const d = new Date(), p = x => String(x).padStart(2, '0');
       clock.value = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
       dateStr.value = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} · 星期${'日一二三四五六'[d.getDay()]}`;
@@ -97,13 +134,14 @@ createApp({
     /* ---------- 首屏两栋宿舍实时健康卡 ---------- */
     const buildingsRaw = ref([]);
     const liveBuildings = computed(() => {
+      if (!buildingsRaw.value.length) return [];
       const m = buildingsRaw.value.find(b => b.id === 'M1') || { id: 'M1', name: '男生宿舍楼', online: 99.2, latency: 11, note: '男生宿舍楼，网络运行正常' };
       const f = buildingsRaw.value.find(b => b.id === 'F1') || { id: 'F1', name: '女生宿舍楼', online: 94.6, latency: 24, note: '3楼西侧走廊AP信号偏弱告警' };
       return [
         {
           id: 'M1', name: m.name, swId: 'SW-M1', vlanLabel: 'VLAN 20',
           cardCls: drill.outageM ? 'down' : '',
-          statusLabel: drill.outageM ? '整栋断网' : '运行正常',
+          statusLabel: drill.outageM ? '演练断网' : m.status==='normal'?'运行正常':'网络告警',
           online: drill.outageM ? '0.0' : (m.live ? m.live.online : m.online),
           users: drill.outageM ? 0 : 586,
           latencyText: drill.outageM ? 'TIMEOUT' : `${m.live ? m.live.latency : m.latency} ms`,
@@ -112,7 +150,7 @@ createApp({
         {
           id: 'F1', name: f.name, swId: 'SW-F1', vlanLabel: 'VLAN 30',
           cardCls: drill.outageF ? 'down' : 'warn',
-          statusLabel: drill.outageF ? '整栋断网' : '轻微告警',
+          statusLabel: drill.outageF ? '演练断网' : f.status==='normal'?'运行正常':'网络告警',
           online: drill.outageF ? '0.0' : (f.live ? f.live.online : f.online),
           users: drill.outageF ? 0 : 542,
           latencyText: drill.outageF ? 'TIMEOUT' : `${f.live ? f.live.latency : f.latency} ms`,
@@ -134,28 +172,31 @@ createApp({
 
     /* ---------- 工单态势 ---------- */
     const stats = reactive({ total: 0, open: 0, todayNew: 0, resolvedRate: 0, satisfaction: 0, avgResponseMin: 0, byType: {}, byBuilding: {}, trend: [], recent: [] });
+    const trendEmpty = computed(() => stats.trend.length > 0 && !stats.trend.some(x=>x.created || x.resolved));
+    watch(trendEmpty, empty => { if (!empty) nextTick(updateTrend); });
     const drillTickets = ref([]);
     const recent = computed(() => [...drillTickets.value, ...(stats.recent || [])].slice(0, 10));
     const kpis = computed(() => {
-      const total = stats.total + drill.extraTotal;
-      const open = stats.open + drill.extraOpen;
-      const done = Math.max(0, total - open);
-      const rate = total ? Number((done / total * 100).toFixed(1)) : 0;
+      const total = stats.total;
+      const open = stats.open;
+      // 演练新增仅进入在办数，不计入真实确认修复率。
+      const rate = stats.resolvedRate;
       return [
-        { label: '累计工单', value: total, unit: '单', color: '#0A0A0A' },
-        { label: '待处理工单', value: open, unit: '单', color: '#1B37FF' },
-        { label: '今日新增', value: stats.todayNew + drill.extraToday, unit: '单', color: '#0A0A0A' },
-        { label: '工单解决率', value: rate, unit: '%', color: '#127A3E' },
-        { label: '回访满意度', value: stats.satisfaction, unit: '分', color: '#0A0A0A' },
+        { label: '库内工单', value: total, unit: '单', color: '#0A0A0A' },
+        { label: '在办工单', value: open, unit: '单', color: '#1B37FF' },
+        { label: '今日新增', value: stats.todayNew, unit: '单', color: '#0A0A0A' },
+        { label: '确认修复率', value: rate, unit: '%', color: '#127A3E' },
+        { label: '学生满意度', value: stats.ratingCount ? stats.satisfaction : '—', unit: '分', color: '#0A0A0A' },
         { label: '平均响应', value: stats.avgResponseMin, unit: 'min', color: '#0A0A0A' },
       ];
     });
 
     let trendChart = null, faultChart = null, buildingChart = null;
     function updateTrend() {
-      const el = document.getElementById('chart-trend'); if (!el) return;
-      if (!trendChart) trendChart = echarts.init(el);
-      const tr = (stats.trend || []).map((x, idx, arr) => idx === arr.length - 1 ? { ...x, created: x.created + drill.extraToday } : x);
+      if (trendEmpty.value) return;
+      const el = document.getElementById('chart-trend'); if (!el || !el.clientWidth || !el.clientHeight) return;
+      if (!trendChart) trendChart = echarts.init(el); else trendChart.resize();
+      const tr = stats.trend || [];
       trendChart.setOption({
         animation: false, color: ['#0A0A0A', '#1B37FF'],
         legend: { right: 4, top: 0, textStyle: { color: '#555550', fontSize: 11 } },
@@ -165,14 +206,14 @@ createApp({
         yAxis: { type: 'value', minInterval: 1, ...AXIS, ...SPLIT },
         series: [
           { name: '提交工单', type: 'line', smooth: 0.25, symbol: 'circle', symbolSize: 5, data: tr.map(x => x.created), lineStyle: { width: 2 }, areaStyle: { color: 'rgba(10,10,10,.04)' } },
-          { name: '解决工单', type: 'line', smooth: 0.25, symbol: 'circle', symbolSize: 5, data: tr.map(x => x.resolved), lineStyle: { width: 2 }, areaStyle: { color: 'rgba(27,55,255,.07)' } },
+          { name: '确认修复', type: 'line', smooth: 0.25, symbol: 'circle', symbolSize: 5, data: tr.map(x => x.resolved), lineStyle: { width: 2 }, areaStyle: { color: 'rgba(27,55,255,.07)' } },
         ],
       }, true);
     }
     function updateFault() {
-      const el = document.getElementById('chart-fault'); if (!el) return;
+      const el = document.getElementById('chart-fault'); if (!el || !el.clientWidth || !el.clientHeight) return;
       if (!faultChart) faultChart = echarts.init(el);
-      const data = Object.keys(FAULT).map(k => ({ name: FAULT[k], value: (stats.byType[k] || 0) + (drill.extraByType[k] || 0) })).filter(x => x.value > 0);
+      const data = Object.keys(FAULT).map(k => ({ name: FAULT[k], value: (stats.byType[k] || 0) })).filter(x => x.value > 0);
       faultChart.setOption({
         animation: false, color: PIE_COLORS,
         title: { text: '故障类型分布', left: 0, top: 0, textStyle: { color: '#0A0A0A', fontSize: 12.5, fontWeight: 700 } },
@@ -186,10 +227,10 @@ createApp({
       }, true);
     }
     function updateBuilding() {
-      const el = document.getElementById('chart-building'); if (!el) return;
+      const el = document.getElementById('chart-building'); if (!el || !el.clientWidth || !el.clientHeight) return;
       if (!buildingChart) buildingChart = echarts.init(el);
-      const mVal = (stats.byBuilding['男生宿舍楼'] || 0) + drill.extraM;
-      const fVal = (stats.byBuilding['女生宿舍楼'] || 0) + drill.extraF;
+      const mVal = (stats.byBuilding['男生宿舍楼'] || 0);
+      const fVal = (stats.byBuilding['女生宿舍楼'] || 0);
       buildingChart.setOption({
         animation: false,
         title: { text: '两栋宿舍楼报修对比', left: 0, top: 0, textStyle: { color: '#0A0A0A', fontSize: 12.5, fontWeight: 700 } },
@@ -218,24 +259,25 @@ createApp({
 
     /* ---------- 演练按钮动作 ---------- */
     const sampleNew = [
-      { sid: '225609327', name: '吴*', bldId: 'M1', bld: '男生宿舍楼', room: '305', faultKey: 'wifi', faultName: 'WiFi故障', title: '宿舍WiFi连接后频繁断流', tech: '陈建军' },
-      { sid: '225609320', name: '王*', bldId: 'M1', bld: '男生宿舍楼', room: '214', faultKey: 'cable', faultName: '网线故障', title: '书桌网口插上网线无反应', tech: '陈建军' },
-      { sid: '225609310', name: '杨*', bldId: 'F1', bld: '女生宿舍楼', room: '412', faultKey: 'auth', faultName: '认证问题', title: '手机连ZX-Dorm弹不出认证页', tech: '周晓峰' },
+      { sid: 'DEMO-327', name: '吴*', bldId: 'M1', bld: '男生宿舍楼', room: '305', faultKey: 'wifi', faultName: 'WiFi故障', title: '宿舍WiFi连接后频繁断流', tech: '陈建军' },
+      { sid: 'DEMO-320', name: '王*', bldId: 'M1', bld: '男生宿舍楼', room: '214', faultKey: 'cable', faultName: '网线故障', title: '书桌网口插上网线无反应', tech: '陈建军' },
+      { sid: 'DEMO-310', name: '杨*', bldId: 'F1', bld: '女生宿舍楼', room: '412', faultKey: 'auth', faultName: '认证问题', title: '手机连ZX-Dorm弹不出认证页', tech: '周晓峰' },
     ];
     let sampleIdx = 0;
 
     function triggerOutage(bldId) {
       const isM = bldId === 'M1';
+      if (isM ? drill.outageM : drill.outageF) return;
       if (isM) drill.outageM = true; else drill.outageF = true;
       const bldName = isM ? '男生宿舍楼' : '女生宿舍楼';
       const sw = isM ? 'SW-M1' : 'SW-F1';
-      const no = 'GX' + todayCompact() + '9' + String(drill.seq++).padStart(2, '0');
+      const no = 'SIM-' + todayCompact() + '9' + String(drill.seq++).padStart(2, '0');
       drill.extraTotal += 1; drill.extraOpen += 1; drill.extraToday += 1;
       drill.extraByType.wifi = (drill.extraByType.wifi || 0) + 1;
       if (isM) drill.extraM += 1; else drill.extraF += 1;
       playTone('alarm');
-      pushNotif('danger', '紧急断网告警', `${bldName}整栋链路中断（${sw}）`, `在线率已暴跌至 0%，系统已自动生成紧急工单 ${no}。`, true);
-      drillTickets.value.unshift({ no, title: `${bldName}整栋断网，有线与WiFi均无法连接`, building: bldName, room: '整栋', faultName: 'WiFi故障', student: '系统告警', status: 'pending', priority: 'urgent', createdAt: new Date().toISOString(), _flash: 'flash-red' });
+      pushNotif('danger', '紧急断网告警', `${bldName}整栋链路中断（${sw}）`, `在线率已暴跌至 0%，仅本页模拟派发工单 ${no}。`, true);
+      drillTickets.value.unshift({ no, title: `${bldName}整栋断网，有线与WiFi均无法连接`, building: bldName, buildingId:bldId, room: '整栋', faultName: 'WiFi故障', student: '系统告警', status: 'assigned', priority: 'urgent', createdAt: new Date().toISOString(), _flash: 'flash-red' });
       drillEvents.value.unshift({ id: 'd' + Date.now(), ruleId: 'R-NET-DOWN', ruleName: `${bldName}整栋链路中断`, severity: '高危', ts: new Date().toISOString(), sourceIp: sw, action: 'alarm' });
       const lead = isM ? '陈建军' : '周晓峰';
       drillDutyOverrides[lead] = { status: 'dispatch', statusText: '紧急接单', currentTicket: `紧急工单：${no}（已派单）`, activeCount: 2 };
@@ -245,13 +287,13 @@ createApp({
 
     function simulateNewTicket() {
       const s = sampleNew[sampleIdx++ % sampleNew.length];
-      const no = 'GX' + todayCompact() + '8' + String(drill.seq++).padStart(2, '0');
+      const no = 'SIM-' + todayCompact() + '8' + String(drill.seq++).padStart(2, '0');
       drill.extraTotal += 1; drill.extraOpen += 1; drill.extraToday += 1;
       drill.extraByType[s.faultKey] = (drill.extraByType[s.faultKey] || 0) + 1;
       if (s.bldId === 'M1') drill.extraM += 1; else drill.extraF += 1;
       playTone('ticket');
       pushNotif('', '收到新工单', `${no} · ${s.title}`, `${s.bld} ${s.room} ｜ ${s.faultName} ｜ 实名：${s.sid} ${s.name}`, false);
-      drillTickets.value.unshift({ no, title: s.title, building: s.bld, room: s.room, faultName: s.faultName, student: `${s.sid} ${s.name}`, status: 'pending', priority: 'normal', createdAt: new Date().toISOString(), _flash: 'flash' });
+      drillTickets.value.unshift({ no, title: s.title, building: s.bld, buildingId:s.bldId, room: s.room, faultName: s.faultName, student: `${s.sid} ${s.name}`, status: 'pending', priority: 'normal', createdAt: new Date().toISOString(), _flash: 'flash' });
       if (!drillDutyOverrides[s.tech] || drillDutyOverrides[s.tech].status !== 'dispatch') {
         drillDutyOverrides[s.tech] = { status: 'busy', statusText: '已接单', currentTicket: `已接工单：${no}（待处理）`, activeCount: 2 };
       }
@@ -281,6 +323,8 @@ createApp({
     /* ---------- 拓扑与吞吐 ---------- */
     const topo = reactive({ nodes: [], links: [], vlans: [] });
     const selId = ref(null);
+    const focusId = computed(()=>['SW-M1','SW-F1'].includes(selId.value) ? selId.value.slice(3) : '');
+    const activeRows = computed(()=>[...drillTickets.value,...(focusId.value ? stats.localActive?.[focusId.value] || [] : stats.active || [])].filter(t=>!focusId.value || t.buildingId===focusId.value));
     const sel = computed(() => topo.nodes.find(n => n.id === selId.value) || null);
     const nodeById = id => topo.nodes.find(n => n.id === id) || { x: 0, y: 0, live: {} };
     const typeInfo = t => TYPE_INFO[t] || { n: t, c: '#1B37FF' };
@@ -304,7 +348,7 @@ createApp({
 
     let tpsChart = null, sparkChart = null, radarChart = null;
     function updateTps() {
-      const el = document.getElementById('chart-tps'); if (!el) return;
+      const el = document.getElementById('chart-tps'); if (!el || !el.clientWidth || !el.clientHeight) return;
       if (!tpsChart) tpsChart = echarts.init(el);
       const base = nodeById(TPS_IDS[0]);
       const labels = (base.live.history || []).map(p => fmtClock(p.t));
@@ -319,8 +363,8 @@ createApp({
       }));
       tpsChart.setOption({
         animation: false, color: colors,
-        legend: { bottom: 0, textStyle: { color: '#555550', fontSize: 11 } },
-        grid: { left: 48, right: 16, top: 18, bottom: 40 },
+        legend: { type:'scroll', bottom: 0, textStyle: { color: '#555550', fontSize: 11 } },
+        grid: { left: 50, right: 22, top: 12, bottom: 48 },
         tooltip: { trigger: 'axis', ...TOOLTIP },
         xAxis: { type: 'category', data: labels, ...AXIS },
         yAxis: { type: 'value', axisLabel: { color: '#7A7A74', fontSize: 10, fontFamily: 'JetBrains Mono', formatter: '{value}M' }, ...SPLIT },
@@ -328,8 +372,8 @@ createApp({
       }, true);
     }
     function updateSpark() {
-      if (!sel.value) return;
-      const el = document.getElementById('chart-spark'); if (!el) return;
+      if (!sel.value || compact.value) return;
+      const el = document.getElementById('chart-spark'); if (!el || !el.clientWidth || !el.clientHeight) return;
       if (!sparkChart) sparkChart = echarts.init(el);
       const hist = sel.value.live.history || [];
       sparkChart.setOption({
@@ -362,7 +406,7 @@ createApp({
         const st = await request('/api/security/radar');
         const el = document.getElementById('chart-radar');
         const inds = (st && (st.indicators || st.radar)) || [];
-        if (el && inds.length) {
+        if (el?.clientWidth && inds.length) {
           if (!radarChart) radarChart = echarts.init(el);
           radarChart.setOption({
             animation: false,
@@ -385,23 +429,39 @@ createApp({
       } catch {}
     }
 
+    function redraw() {
+      [trendChart,faultChart,buildingChart,tpsChart,radarChart,sparkChart].forEach(c=>{
+        if (c && c.getDom()?.clientWidth) c.resize();
+      });
+      updateTrend(); updateFault(); updateBuilding(); updateTps();
+      if(!compact.value) updateSpark();
+    }
+    watch(compact, () => {
+      if(sparkChart) {sparkChart.dispose();sparkChart=null}
+      if(!compact.value) nextTick(loadSecurity);
+      history.replaceState(null,'',compact.value?'#overview':'#detail');
+      nextTick(()=>{window.scrollTo(0,0);redraw()});
+    });
     onMounted(() => {
-      loadStats(); loadDuty(); loadTopo(); loadSecurity();
+      const refresh = () => { loadStats(); loadDuty(); loadTopo(); loadSecurity(); };
+      window.addEventListener('offline', () => { online.value = false; });
+      window.addEventListener('online', () => { online.value = true; refresh(); });
+      refresh();
       setInterval(loadStats, 5000);
       setInterval(loadDuty, 5000);
       setInterval(loadTopo, 2000);
       setInterval(loadSecurity, 5000);
       window.addEventListener('resize', () => {
-        [trendChart, faultChart, buildingChart, tpsChart, radarChart, sparkChart].forEach(c => c && c.resize());
+        requestAnimationFrame(redraw);
       });
     });
 
     return {
-      clock, dateStr, fmtTime, statusName, sevClass,
+      compact, full, fullscreen, stats, focusId, activeRows, selId, controls, feedState, lastTopo, lastStats, trendEmpty, clock, dateStr, fmtTime, statusName, sevClass,
       soundOn, drill, hasOutage, outageSummary, notifs,
       liveBuildings, dutyList, recent, kpis, events,
       triggerOutage, simulateNewTicket, recoverAll,
-      topo, selId, sel, nodeById, typeInfo, nodeDown, nodeTp, nodeStateText, nodeFill, nodeStroke, nodeBar, nodeSubCol, nodePillCls,
+      topo, sel, nodeById, typeInfo, nodeDown, nodeTp, nodeStateText, nodeFill, nodeStroke, nodeBar, nodeSubCol, nodePillCls,
       linkColor, linkWidth, linkDash, linkTouches, selectNode,
     };
   },

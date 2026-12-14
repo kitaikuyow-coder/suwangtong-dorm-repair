@@ -45,7 +45,7 @@ class MysqlStore {
     this.pool = null;
     this.connected = false;
     this.version = '';
-    this._syncChain = Promise.resolve();
+
   }
 
   async init() {
@@ -79,7 +79,7 @@ class MysqlStore {
       password: this.cfg.password,
       database: this.cfg.database,
       waitForConnections: true,
-      connectionLimit: 6,
+      connectTimeout: 4000, connectionLimit: 6,
       charset: 'utf8mb4',
     });
     this.connected = true;
@@ -87,7 +87,7 @@ class MysqlStore {
   }
 
   async hasData() {
-    const [[row]] = await this.pool.query('SELECT COUNT(*) AS cnt FROM `tickets`');
+    const [[row]] = await this.pool.query('SELECT (EXISTS(SELECT 1 FROM `tickets`) OR EXISTS(SELECT 1 FROM `users`) OR EXISTS(SELECT 1 FROM `kv_store`) OR EXISTS(SELECT 1 FROM `students`)) AS cnt');
     return Number(row && row.cnt || 0) > 0;
   }
 
@@ -215,22 +215,6 @@ class MysqlStore {
     return data;
   }
 
-  /** 串行化写入队列，确保高并发写请求按序原子提交 MySQL */
-  enqueueSync(data) {
-    if (!this.connected || !this.pool) return Promise.resolve();
-    const snapshot = JSON.parse(JSON.stringify(data));
-    this._syncChain = this._syncChain
-      .then(() => this.syncAll(snapshot))
-      .catch(err => {
-        console.error('[mysql] 同步写入失败（本地 JSON 兜底已落盘）：', err.message);
-      });
-    return this._syncChain;
-  }
-
-  async flush() {
-    if (this._syncChain) await this._syncChain;
-  }
-
   async _pruneRemoved(conn, table, ids) {
     if (!ids.length) {
       await conn.query(`DELETE FROM \`${table}\``);
@@ -241,7 +225,7 @@ class MysqlStore {
 
   /** 将全部核心业务集合与元数据原子事务同步至 MySQL 10 张表 */
   async syncAll(data) {
-    if (!this.pool) return;
+    if (!this.connected || !this.pool) throw new Error('存储未连接');
     const conn = await this.pool.getConnection();
     try {
       await conn.beginTransaction();
@@ -436,7 +420,7 @@ class MysqlStore {
   }
 
   async close() {
-    try { await this.flush(); } catch { /* ignore */ }
+
     if (this.pool) {
       await this.pool.end();
       this.pool = null;

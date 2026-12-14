@@ -10,7 +10,7 @@ const crypto = require('crypto');
 const { MysqlStore } = require('./mysqlStore');
 
 const ROOT = path.join(__dirname, '..', '..');
-const DATA_DIR = path.join(ROOT, 'data');
+const DATA_DIR = path.join(ROOT, process.env.SWT_MODE === 'demo' ? 'data-demo' : 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SEED_DIR = path.join(ROOT, 'server', 'seed');
 
@@ -30,12 +30,13 @@ class Database {
 
   /** 异步连接 MySQL 8.4 主库（自动建库建表 + 首次迁移 + 启动回载；断库自动降级 JSON 兜底） */
   async connectMysql() {
-    if (process.env.DB_MODE === 'json') {
+    if (process.env.SWT_MODE === 'demo' || process.env.DB_MODE === 'json') {
       this.engine = 'json';
       console.log('[db] 当前配置为纯 JSON 模式（DB_MODE=json）');
       return this;
     }
     const store = new MysqlStore();
+    const previous=structuredClone(this.data);
     try {
       await store.init();
       const hasData = await store.hasData();
@@ -43,9 +44,10 @@ class Database {
         this.data = await store.loadAll(this.data);
         this._ensure();
         this._refreshDisplaySeeds();
-        await store.syncAll(this.data);
+        if (!this.data.users?.length) throw new Error("缺少用户数据，暂停写入");
         console.log(`[db] 已连接 MySQL ${store.version} (${store.cfg.host}:${store.cfg.port} / ${store.cfg.database}) · 已从 10 张数据表回载数据`);
       } else {
+        if (this.engine==='json-fallback') throw new Error('恢复时主库为空，等待人工核对');
         await store.syncAll(this.data);
         console.log(`[db] 已连接 MySQL ${store.version} (${store.cfg.host}:${store.cfg.port} / ${store.cfg.database}) · 首次自动建表并导入种子数据完成`);
       }
@@ -58,12 +60,14 @@ class Database {
         database: store.cfg.database,
         tables: 10,
       };
-      this.saveNow(true);
+      this.saveNow();
     } catch (e) {
+      await store.close().catch(()=>{});
+      this.data=previous;
       this._mysql = null;
       this.engine = 'json-fallback';
-      this.mysqlInfo = { engine: 'json-fallback', reason: e.message };
-      console.warn(`[db] MySQL 未连接（${e.message}），已自动降级为本地 JSON 兜底模式`);
+      this.mysqlInfo = { engine: 'json-fallback', readOnly: true };
+      console.warn(`[db] MySQL 未连接（${e.message}），正在保护本地快照，等待恢复`);
     }
     return this;
   }
@@ -76,14 +80,7 @@ class Database {
     } catch { /* ignore */ }
   }
 
-  async flushMysql() {
-    if (this._mysql && this._mysql.connected) {
-      await this._mysql.flush();
-    }
-  }
-
   async close() {
-    this.saveNow(true);
     if (this._mysql) {
       await this._mysql.close();
     }
@@ -94,14 +91,13 @@ class Database {
     if (fs.existsSync(DB_FILE)) {
       try {
         this.data = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
-        console.log('[db] 已加载持久化数据库 data/db.json');
+        console.log('[db] 已加载本地快照');
       } catch (e) {
-        console.error('[db] db.json 解析失败，已用种子数据重建：', e.message);
-        this.data = this._fromSeed();
-        this.saveNow();
+        throw new Error('本地快照解析失败，已保留原文件，停止自动重建');
       }
     } else {
       this.data = this._fromSeed();
+      if (process.env.SWT_MODE === "demo" && process.env.SWT_SHOWCASE === "1") require("./showcase")(this.data);
       this.saveNow();
     }
     this._ensure();
@@ -178,36 +174,16 @@ class Database {
     }
   }
 
-  /**
-   * 落盘入口：写操作【立即】原子落盘（Bug⑦ 修复）。
-   * 旧实现用 400ms 防抖，进程被强杀（Windows 关窗口/TerminateProcess）时
-   * 未触发的定时器会导致整批写入丢失；本数据量（~2MB）同步写仅数毫秒，
-   * 立即落盘在演示中无感知，可靠性却质变——这才是"恒心·砺学"应有的样子。
-   */
   save() {
+    if (this.collecting) { this.changed=true; return; }
+    if (this._mysql) throw new Error('MySQL 写入必须经过提交队列');
     this.saveNow();
   }
 
-  /** 原子写入：本地 JSON 快照 + 实时事务同步 MySQL 8.4 */
-  saveNow(skipMysql = false) {
-    this.dirty = true;
-    const payload = JSON.stringify(this.data, null, 2);
-    const tmp = DB_FILE + '.tmp';
-    fs.writeFileSync(tmp, payload);
-    try {
-      fs.renameSync(tmp, DB_FILE);
-    } catch (e) {
-      if (e && (e.code === 'EPERM' || e.code === 'EBUSY')) {
-        fs.writeFileSync(DB_FILE, payload);
-        try { fs.unlinkSync(tmp); } catch { /* ignore */ }
-      } else {
-        throw e;
-      }
-    }
-    this.dirty = false;
-    if (!skipMysql && this._mysql && this._mysql.connected) {
-      this._mysql.enqueueSync(this.data);
-    }
+  saveNow() {
+    const tmp=DB_FILE + '.tmp';
+    fs.writeFileSync(tmp,JSON.stringify(this.data,null,2),{encoding:'utf8',flush:true});
+    fs.renameSync(tmp,DB_FILE);
   }
 
   /** 集合内自增主键（对象型集合如 pledges 返回安全默认 0） */

@@ -6,9 +6,9 @@
   <title>宿网通 · 运维管理与值班老师工作台</title>
   <link rel="icon" href="/assets/img/site/favicon.ico">
   <link rel="apple-touch-icon" href="/assets/img/site/favicon-64.png">
-  <link rel="stylesheet" href="/assets/css/main.css?v=1.8.11-fd">
-  <link rel="stylesheet" href="/assets/css/admin.css?v=1.8.11-fd">
-  <script src="/assets/vendor/vue.global.prod.js?v=1.8.11-fd"></script>
+  <link rel="stylesheet" href="/assets/css/main.css?v=fill-01">
+  <link rel="stylesheet" href="/assets/css/admin.css?v=fill-01">
+  <script src="/assets/vendor/vue.global.prod.js?v=fill-01"></script>
 </head>
 <body class="admin-body">
 <div id="app" v-cloak>
@@ -16,7 +16,7 @@
   <!-- ═══════════ 登录页 ═══════════ -->
   <div class="login-stage" v-if="!user">
     <div class="login-card">
-      <img class="brand-seal" src="/assets/img/site/badge.png?v=1.8.11-fd" alt="校徽">
+      <img class="brand-seal" src="/assets/img/site/badge.png?v=1.9.3" alt="校徽">
       <h1>宿网通 · 运维工作台</h1>
       <div class="l-sub">网络中心管理后台 / 值班老师接单处置端</div>
       <div class="field">
@@ -33,11 +33,12 @@
       </button>
       <div class="login-tools">
         <div class="demo-grp">
-          <span style="color:var(--ink-3)">一键切换角色（演示版本）：</span>
-          <button @click="fillDemo('chen')">陈建军老师（男生楼）</button>
-          <button @click="fillDemo('zhou')">周晓峰老师（女生楼）</button>
-          <button @click="fillDemo('admin')">管理员 admin</button>
+          <span>填充测试账号</span>
+          <button type="button" :disabled="logging" @click="fillDemo('admin')">管理员</button>
+          <button type="button" :disabled="logging" @click="fillDemo('chen')">男生楼值班</button>
+          <button type="button" :disabled="logging" @click="fillDemo('zhou')">女生楼值班</button>
         </div>
+        
         <a href="/">← 返回门户首页</a>
       </div>
     </div>
@@ -47,7 +48,7 @@
   <div class="admin-shell" v-else>
     <aside class="admin-side">
       <div class="brand">
-        <img class="brand-seal" src="/assets/img/site/badge.png?v=1.8.11-fd" alt="校徽">
+        <img class="brand-seal" src="/assets/img/site/badge.png?v=1.9.3" alt="校徽">
         <div>
           <div class="brand-name">宿网通</div>
           <div class="brand-sub">{{ user.role === 'admin' ? '工单管理中枢' : '值班老师工作台' }}</div>
@@ -58,7 +59,7 @@
           {{ m.label }}
         </button>
       </nav>
-      <div class="side-foot">德技双馨 · 行胜于言<br>小故障不出宿舍，大故障不出楼栋<br>v1.8.9 毕业设计演示</div>
+      <div class="side-foot">德技双馨 · 行胜于言<br>小故障不出宿舍，大故障不出楼栋<br>v1.9.2</div>
     </aside>
 
     <main class="admin-main">
@@ -72,12 +73,52 @@
         </div>
       </div>
 
+      <div v-if="storage?.sync && (section==='overview'||section==='workbench')" class="store-status" :class="{bad:storage.sync.blocked||storage.sync.snapshotError}">
+        <b>{{ storage.mode==='demo' ? '独立演示库' : storage.storage.engine }}</b>
+        <span>{{ storage.sync.blocked ? '写入暂停 · 正在核对数据库' : storage.sync.snapshotError ? '本地备份异常' : '写入可用' }}</span>
+        <span>最近保存 {{ storage.sync.lastCommit ? new Date(storage.sync.lastCommit).toLocaleTimeString('zh-CN') : '本次启动暂无' }}</span>
+        <button v-if="localDemo && user.role==='admin'" class="scenario-btn" :disabled="replaying" @click="replayCluster">{{ replaying ? '正在加载…' : '重演女生楼集中报修' }}</button>
+        <span v-if="storage.sync.lastRecovery">最近恢复 {{ new Date(storage.sync.lastRecovery).toLocaleTimeString('zh-CN') }}</span>
+      </div>
+      <section class="tasks" v-if="section==='overview' || section==='workbench'">
+        <div class="tasks-head"><h3>优先处理</h3>
+          <span role="status">{{ queueError || (updated ? updated+' 更新' : '加载中…') }}</span>
+          <button @click="loadQueue">刷新</button>
+        </div>
+        <template v-for="b in buildings" :key="b.id">
+          <button class="cluster-alert" v-for="c in activity[b.id]?.clusters || []" :key="c.type" @click="chooseTab('cluster')">{{ b.name }} · 近 30 分钟 {{ c.rooms }} 间宿舍反馈{{ faultName(c.type) }}，疑似集中故障，待核实 →</button>
+        </template>
+        <div class="tasks-tabs">
+          <button v-for="tab in tabs" :key="tab.id" :aria-pressed="queueFilter===tab.id" @click="chooseTab(tab.id)">
+            {{ tab.label }} <b>{{ tab.count }}</b>
+          </button>
+        </div>
+        <article class="task-row" v-for="t in visibleTasks" :key="t.id">
+          <div><span class="pri-urgent" v-if="t.priority==='urgent'">紧急</span>
+            <b>{{ t.title }}</b>
+            <small>{{ t.building }} {{ t.room }}　·　{{ t.no }}<strong v-if="t.service.count">　返工 {{ t.service.count }} 次</strong></small>
+          </div>
+          <div>{{ statusName(t.status) }}<small>{{ t.assignee || '暂无负责人' }}</small></div>
+          <div><b :class="['deadline',t.service.level]">{{ slaText(t) }}</b><small v-if="t.service.due">截止 {{ fmtTime(new Date(t.service.due).toLocaleString('sv-SE')) }}</small></div>
+          <button class="btn btn-sm" v-if="section==='workbench' && t.status==='pending'" @click="claimTicket(t)">接单</button>
+          <button v-else class="btn btn-sm btn-ghost" @click="openDetail(t.id)">{{ t.status==='resolved'?'回访':t.status==='pending'?'派单':'处理' }}</button>
+        </article>
+        <p v-if="!visibleTasks.length && updated && !queueError" class="tasks-none">当前没有此类待办</p>
+        <div class="pager" v-if="filtered.length>6">
+          <button class="btn btn-ghost btn-sm" :disabled="queuePage===1" @click="queuePage--">上一页</button>
+          {{ queuePage }} / {{ Math.ceil(filtered.length/6) }}
+          <button class="btn btn-ghost btn-sm" :disabled="queuePage*6>=filtered.length" @click="queuePage++">下一页</button>
+        </div>
+        <details class="task-rules"><summary>紧急优先，同级按截止时间排序 · 查看时限规则</summary>
+          提交后 2 小时内响应、24 小时内解决，标记完成后 48 小时内回访。返工自退回起重新计 24 小时。分别提前 30 分钟、2 小时、4 小时提醒。
+        </details>
+      </section>
       <!-- ── 值班老师接单工作台 ── -->
       <template v-if="section === 'workbench'">
         <div class="ov-grid">
           <div class="ov-card"><div class="ov-num" style="color:var(--amber)">{{ wbPending.length }}</div><div class="ov-label">待接单大厅</div></div>
           <div class="ov-card"><div class="ov-num" style="color:var(--blue)">{{ wbMineActive.length }}</div><div class="ov-label">我名下在办</div></div>
-          <div class="ov-card"><div class="ov-num" style="color:var(--green)">{{ wbMineDone.length }}</div><div class="ov-label">我累计已解决</div></div>
+          <div class="ov-card"><div class="ov-num" style="color:var(--green)">{{ wbMineDone.length }}</div><div class="ov-label">我确认修复</div></div>
         </div>
 
         <div class="panel">
@@ -130,12 +171,13 @@
       <template v-if="section === 'overview' && user.role === 'admin'">
         <div class="ov-grid">
           <div class="ov-card"><div class="ov-num">{{ ov.total }}</div><div class="ov-label">累计工单</div></div>
-          <div class="ov-card"><div class="ov-num" :style="ov.open > 0 ? { color: 'var(--amber)' } : {}">{{ ov.open }}</div><div class="ov-label">待处理工单</div></div>
+          <div class="ov-card"><div class="ov-num" :style="ov.open > 0 ? { color: 'var(--amber)' } : {}">{{ ov.open }}</div><div class="ov-label">维修在办</div></div>
           <div class="ov-card"><div class="ov-num">{{ ov.todayNew }}</div><div class="ov-label">今日新增</div></div>
-          <div class="ov-card"><div class="ov-num" style="color:var(--green)">{{ ov.resolvedRate }}<small>%</small></div><div class="ov-label">解决率</div></div>
-          <div class="ov-card"><div class="ov-num">{{ ov.satisfaction }}<small>分</small></div><div class="ov-label">回访满意度</div></div>
+          <div class="ov-card"><div class="ov-num" style="color:var(--green)">{{ ov.resolvedRate }}<small>%</small></div><div class="ov-label">确认修复率</div></div>
+          <div class="ov-card"><div class="ov-num">{{ ov.ratingCount ? ov.satisfaction : "—" }}<small>分</small></div><div class="ov-label">学生满意度</div></div>
           <div class="ov-card"><div class="ov-num">{{ ov.avgResponseMin }}<small>min</small></div><div class="ov-label">平均响应</div></div>
         </div>
+        <p class="metric-note">已确认修复 {{ ov.confirmed }} / 有效工单 {{ ov.valid }} · 待确认不计入修复，已排除重复、无效及撤销 {{ ov.excluded }} 单。学生满意度只统计本人评价。</p>
 
         <div class="panel">
           <h3>工单状态分布</h3>
@@ -148,9 +190,10 @@
 
         <div class="panel">
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
-            <h3 style="margin:0">宿舍网络节点健康度（实时模拟，3 秒刷新）</h3>
+            <h3 style="margin:0">宿舍网络节点健康度{{ healthFailed ? "（连接异常，数据可能过期）" : "（模拟数据，3 秒刷新）" }}</h3>
             <span style="margin-left:auto" class="mini-note">健康率 <b style="color:var(--green)">{{ health.healthRate }}%</b> · 平均时延 {{ health.avgLatency }}ms · 平均丢包 {{ health.avgLoss }}%</span>
           </div>
+<div class="tbl-scroll" tabindex="0" aria-label="可横向滚动的数据表">
           <table class="tbl">
             <thead><tr><th>节点</th><th>类型</th><th>部署位置</th><th>状态</th><th>吞吐量</th><th>利用率</th><th>延迟</th><th>丢包</th></tr></thead>
             <tbody>
@@ -170,10 +213,12 @@
               </tr>
             </tbody>
           </table>
+          </div>
         </div>
 
         <div class="panel">
           <h3>最新安全事件</h3>
+<div class="tbl-scroll" tabindex="0" aria-label="可横向滚动的数据表">
           <table class="tbl">
             <thead><tr><th>时间</th><th>类型</th><th>规则</th><th>等级</th><th>来源</th><th>动作</th></tr></thead>
             <tbody>
@@ -187,6 +232,7 @@
               </tr>
             </tbody>
           </table>
+          </div>
         </div>
       </template>
 
@@ -215,12 +261,26 @@
             <button class="btn btn-sm" @click="loadTickets(1)">查询</button>
             <button class="btn btn-ghost btn-sm" @click="resetFilters">重置</button>
           </div>
+          <div class="ticket-mobile">
+            <article v-for="t in tkList" :key="t.id">
+              <div><span class="st" :class="statusClass(t.status)">{{ statusName(t.status) }}</span>
+                <span v-if="t.priority==='urgent'" class="pri-urgent">紧急</span> <small>{{ t.no }}</small></div>
+              <h4>{{ t.title }}</h4>
+              <p>{{ t.building }} {{ t.room }} · {{ faultName(t.faultType) }} · {{ t.studentName }}</p>
+              <p>{{ t.assignee || '暂未派单' }} · {{ fmtTime(t.createdAt) }}<b v-if="t.service?.count"> · 返工 {{ t.service.count }} 次</b></p>
+              <div><b :class="['deadline', t.service?.level]">{{ slaText(t) }}</b>
+                <button class="btn btn-sm" @click="openDetail(t.id)">{{ t.status==='closed'?'查看记录':'处理工单' }}</button>
+              </div>
+            </article>
+            <p v-if="!tkList.length" class="tasks-none">暂无符合条件的工单</p>
+          </div>
+<div class="tbl-scroll ticket-desktop" tabindex="0" aria-label="可横向滚动的数据表">
           <table class="tbl">
             <thead><tr><th>工单号</th><th>标题</th><th>楼栋/房间</th><th>类型</th><th>学生</th><th>状态</th><th>优先级</th><th>网管</th><th>提交时间</th><th style="width:80px">操作</th></tr></thead>
             <tbody>
               <tr v-for="t in tkList" :key="t.id" class="row-click" @click="openDetail(t.id)">
                 <td class="mini-note" style="font-family:var(--mono);color:var(--blue)">{{ t.no }}</td>
-                <td style="max-width:220px"><b>{{ t.title }}</b></td>
+                <td style="max-width:220px"><b>{{ t.title }}</b><div :class="['deadline', t.service?.level]">{{ slaText(t) }}</div></td>
                 <td>{{ t.building }} {{ t.room }}</td>
                 <td>{{ faultName(t.faultType) }}</td>
                 <td class="nw"><span v-if="t.studentId" style="font-family:var(--mono);font-size:11.5px;color:var(--blue);margin-right:4px">{{ t.studentId }}</span>{{ t.studentName }}</td>
@@ -233,6 +293,7 @@
               <tr v-if="!tkList.length"><td colspan="10" class="mini-note" style="text-align:center;padding:30px">暂无符合条件的工单</td></tr>
             </tbody>
           </table>
+          </div>
           <div class="pager">
             <button class="btn btn-ghost btn-sm" :disabled="tkPage <= 1" @click="loadTickets(tkPage - 1)">上一页</button>
             <span class="pg-info">第 {{ tkPage }} 页 / 共 {{ Math.max(1, Math.ceil(tkTotal / tkPageSize)) }} 页（{{ tkTotal }} 条）</span>
@@ -243,13 +304,14 @@
 
       <!-- ── 回访管理 ── -->
       <template v-if="section === 'followup'">
-        <div class="ov-grid" style="grid-template-columns:repeat(3,1fr)">
+        <div class="ov-grid channel-grid">
           <div class="ov-card"><div class="ov-num" style="color:var(--green)">{{ fuPending.length }}</div><div class="ov-label">待回访工单</div></div>
-          <div class="ov-card"><div class="ov-num" style="color:#F59E0B">{{ ov.satisfaction }}<small>分</small></div><div class="ov-label">平均满意度</div></div>
+          <div class="ov-card" v-for="k in ['student','admin']" :key="k"><div class="ov-num">{{ channels[k].average ?? '—' }}<small>分</small></div><div class="ov-label">{{ k==='student'?'学生自评':'工作人员代访' }} · {{ channels[k].count }} 条</div></div>
           <div class="ov-card"><div class="ov-num">{{ fuRecords.length }}</div><div class="ov-label">累计回访记录</div></div>
         </div>
         <div class="panel">
-          <h3>待回访（已解决，等待学生/管理员评价）</h3>
+          <h3>待回访（待学生确认或工作人员代访）</h3>
+<div class="tbl-scroll" tabindex="0" aria-label="可横向滚动的数据表">
           <table class="tbl">
             <thead><tr><th>工单号</th><th>标题</th><th>楼栋/房间</th><th>学生</th><th>电话</th><th>网管</th><th>解决时间</th><th style="width:90px">操作</th></tr></thead>
             <tbody>
@@ -266,9 +328,11 @@
               <tr v-if="!fuPending.length"><td colspan="8" class="mini-note" style="text-align:center;padding:24px">暂无待回访工单</td></tr>
             </tbody>
           </table>
+          </div>
         </div>
         <div class="panel">
           <h3>回访记录归档</h3>
+<div class="tbl-scroll" tabindex="0" aria-label="可横向滚动的数据表">
           <table class="tbl">
             <thead><tr><th>时间</th><th>工单号</th><th>回访人</th><th>渠道</th><th>评分</th><th>评价</th></tr></thead>
             <tbody>
@@ -276,13 +340,14 @@
                 <td class="mini-note">{{ fmtTime(r.ts) }}</td>
                 <td class="mini-note" style="font-family:var(--mono)">{{ r.no }}</td>
                 <td>{{ r.by }}</td>
-                <td><span class="pill" :class="r.channel === 'student' ? 'up' : 'degraded'">{{ r.channel === 'student' ? '学生' : '管理员' }}</span></td>
+                <td><span class="pill" :class="r.channel === 'student' ? 'up' : 'degraded'">{{ r.channel === 'student' ? '学生' : '工作人员代访' }}</span></td>
                 <td style="color:#F59E0B">{{ '★'.repeat(r.rating) }}<span class="mini-note">{{ '☆'.repeat(5 - r.rating) }}</span></td>
                 <td class="mini-note" style="max-width:280px">{{ r.comment || '—' }}</td>
               </tr>
               <tr v-if="!fuRecords.length"><td colspan="6" class="mini-note" style="text-align:center;padding:24px">暂无回访记录</td></tr>
             </tbody>
           </table>
+          </div>
         </div>
       </template>
 
@@ -290,7 +355,7 @@
       <template v-if="section === 'students' && user.role === 'admin'">
         <div class="panel">
           <div class="filters">
-            <input v-model.trim="stuFilters.q" placeholder="搜索学号或姓名（如 225609327 / 吴家羽）" @keyup.enter="loadStudents">
+            <input v-model.trim="stuFilters.q" placeholder="搜索学号或姓名" @keyup.enter="loadStudents">
             <select v-model="stuFilters.department" @change="loadStudents">
               <option value="all">全部系部</option>
               <option v-for="d in stuMeta.departments" :key="d" :value="d">{{ d }}（{{ stuMeta.deptCounts[d] || 0 }}人）</option>
@@ -318,7 +383,7 @@
                     <span v-else class="mini-note">—</span>
                   </td>
                   <td class="nw">
-                    <button v-if="r.registered" class="op-view" :disabled="user.role !== 'admin'" @click="resetStudentPwd(r)">
+                    <button v-if="r.registered" class="op-view" :disabled="resetting || user.role !== 'admin'" @click="resetStudentPwd(r)">
                       {{ user.role === 'admin' ? '重置密码' : '仅管理员' }}
                     </button>
                     <span v-else class="mini-note">待自助注册</span>
@@ -362,6 +427,7 @@
         </div>
         <div class="panel">
           <h3>已发布公告（{{ announcements.length }}）</h3>
+<div class="tbl-scroll" tabindex="0" aria-label="可横向滚动的数据表">
           <table class="tbl">
             <thead><tr><th>发布时间</th><th>级别</th><th>标题</th><th>内容</th><th>发布人</th><th style="width:80px">操作</th></tr></thead>
             <tbody>
@@ -375,6 +441,7 @@
               </tr>
             </tbody>
           </table>
+          </div>
         </div>
       </template>
 
@@ -394,6 +461,7 @@
             <button class="btn btn-sm" @click="loadAudit(1)">查询</button>
             <button class="btn btn-green btn-sm" style="margin-left:auto" :disabled="user.role !== 'admin'" @click="exportAudit">{{ user.role === 'admin' ? '↓ 导出 CSV' : '仅管理员可导出' }}</button>
           </div>
+<div class="tbl-scroll" tabindex="0" aria-label="可横向滚动的数据表">
           <table class="tbl">
             <thead><tr><th>时间</th><th>用户</th><th>方法</th><th>路径</th><th>状态</th><th>耗时</th><th>来源 IP</th></tr></thead>
             <tbody>
@@ -408,6 +476,7 @@
               </tr>
             </tbody>
           </table>
+          </div>
           <div class="pager">
             <button class="btn btn-ghost btn-sm" :disabled="auditPage <= 1" @click="loadAudit(auditPage - 1)">上一页</button>
             <span class="pg-info">第 {{ auditPage }} 页 / 共 {{ Math.max(1, Math.ceil(auditTotal / 20)) }} 页（{{ auditTotal }} 条）</span>
@@ -438,6 +507,11 @@
         <div class="dt-field"><span class="k">提交时间</span><span class="v">{{ fmtTime(detail.createdAt) }}</span></div>
       </div>
 
+      <div class="detail-sla" v-if="detail.service">
+        <b :class="['deadline',detail.service.level]">{{ slaText(detail) }}</b>
+        <span v-if="detail.service.due">　截止 {{ new Date(detail.service.due).toLocaleString('zh-CN',{hour12:false}) }}</span>
+        <span>　累计返工 {{ detail.service.count }} 次</span>
+      </div>
       <div class="dt-desc"><b>故障描述：</b>{{ detail.desc }}</div>
       <div class="tc-resolution" v-if="detail.resolution"><b>解决方案：</b>{{ detail.resolution }}</div>
 
@@ -445,7 +519,7 @@
       <div class="timeline">
         <div class="tl-item" v-for="(l, i) in detail.logs" :key="i">
           <div class="tl-act">{{ l.action }}<span>{{ l.actor }}</span></div>
-          <div class="tl-note" v-if="l.note">{{ l.note }}</div>
+          <div class="tl-note" v-if="l.note">{{ l.note }}<div v-if="l.previous">上次方案：{{ l.previous }}</div></div>
           <div class="tl-ts">{{ fmtTime(l.ts) }}</div>
         </div>
       </div>
@@ -454,7 +528,7 @@
         <div class="dt-sec-title">回访评价</div>
         <div class="fu-record" v-for="(f, i) in detail.followUps" :key="i">
           <span class="fu-stars">{{ '★'.repeat(f.rating) }}</span>
-          {{ f.by }}（{{ f.channel === 'student' ? '学生' : '管理员' }}）· {{ fmtTime(f.ts) }}
+          {{ f.by }}（{{ f.channel === 'student' ? '学生' : '工作人员代访' }}）· {{ fmtTime(f.ts) }}
           <div class="mini-note" v-if="f.comment">{{ f.comment }}</div>
         </div>
       </template>
@@ -464,7 +538,7 @@
         <button class="btn btn-sm" v-if="detail.status === 'pending' || detail.status === 'assigned'" @click="setMode('assign')">派单</button>
         <button class="btn btn-sm" v-if="detail.status === 'assigned' || detail.status === 'processing'" @click="setMode('progress')">记录进展</button>
         <button class="btn btn-green btn-sm" v-if="detail.status === 'assigned' || detail.status === 'processing'" @click="setMode('resolve')">标记解决</button>
-        <button class="btn btn-sm" v-if="detail.status === 'resolved'" @click="setMode('followup')">回访评价</button>
+        <button class="btn btn-sm" v-if="detail.status === 'resolved'" @click="setMode('followup')">代访确认</button>
         <button class="btn btn-red btn-sm" :disabled="user.role !== 'admin'" @click="setMode('close')">{{ user.role === 'admin' ? '关闭工单' : '关单（仅管理员）' }}</button>
       </div>
       <div class="mini-note" v-else style="margin-top:18px">工单已关闭归档，如需重新处理请联系系统管理员。</div>
@@ -494,27 +568,30 @@
           <label>解决方案（至少 5 字，便于回访与知识沉淀）</label>
           <textarea v-model.trim="act.resolution" placeholder="例如：更换女生宿舍楼 3 层走廊 AP 供电模块，恢复 PoE 供电，信号与认证恢复正常。"></textarea>
         </div>
-        <button class="btn btn-green btn-sm" :disabled="act.busy" @click="doResolve">确认解决</button>
+        <button class="btn btn-green btn-sm" :disabled="act.busy" @click="doResolve">提交方案，等待确认</button>
       </div>
       <!-- 回访 -->
       <div class="act-form" v-if="act.mode === 'followup'">
         <div class="field">
-          <label>满意度评分</label>
+          <label>工作人员代访评分（与学生自评分开统计）</label>
           <div class="stars">
             <button v-for="n in 5" :key="n" :class="{ on: n <= act.stars }" @click="setStars(n)">★</button>
           </div>
         </div>
         <div class="field">
-          <label>回访备注</label>
-          <textarea v-model.trim="act.comment" placeholder="电话回访学生，确认网络已恢复，使用正常…"></textarea>
+          <label>代访记录或未修好原因（必填）</label>
+          <textarea maxlength="200" v-model.trim="act.comment" placeholder="电话回访学生，确认网络已恢复，使用正常…"></textarea>
         </div>
-        <button class="btn btn-sm" :disabled="act.busy" @click="doFollowup">提交回访并归档</button>
+        <button class="btn btn-sm" :disabled="act.busy" @click="doFollowup('fixed')">确认已修好并归档</button>
+        <button class="btn btn-ghost btn-sm" :disabled="act.busy" @click="doFollowup('rework')">未修好，退回维修</button>
       </div>
       <!-- 关闭 -->
       <div class="act-form" v-if="act.mode === 'close'">
         <div class="field">
+          <label>关闭类型（手动关闭不计入修复）</label>
+          <select v-model="act.reason"><option value="" disabled>请选择类型</option><option v-for="reason in closeReasons" :key="reason">{{ reason }}</option></select>
           <label>关闭原因</label>
-          <textarea v-model.trim="act.note" placeholder="例如：重复工单 / 学生自行解决 / 无效报修…"></textarea>
+          <textarea v-model.trim="act.note" maxlength="300" placeholder="说明具体情况，如重复报修请填写关联工单号"></textarea>
         </div>
         <button class="btn btn-red btn-sm" :disabled="act.busy" @click="doClose">确认关闭</button>
       </div>
@@ -524,6 +601,6 @@
   <div class="toast" :class="[toastType, { show: toastShow }]">{{ toastMsg }}</div>
 </div>
 
-<script src="/assets/js/admin.js?v=1.8.11-fd"></script>
+<script src="/assets/js/admin.js?v=fill-01"></script>
 </body>
 </html>

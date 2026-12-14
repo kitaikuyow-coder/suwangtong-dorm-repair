@@ -257,3 +257,108 @@ body.noc-body::before { display: none; }
 }
 
 .drill-hint { font-size: 11px; color: #64748B; white-space: nowrap; margin-left: 4px; }
+
+.noc-grid>*, .noc-grid2>*, .noc-grid3>*, .chart-duo>*, .panel-noc {min-width:0}
+.feed-info {display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:0 0 16px;color:#555;font-size:13px}
+.feed-info b {color:#a75500}
+.trend-empty {background:#f5f6f8;min-height:145px;display:grid;align-content:center;text-align:center;padding:20px;gap:8px}
+.trend-empty span {font-size:13px;color:#585858}
+button.nh-btn {cursor:pointer;background:white}
+@media(max-width:720px){
+ .pn-head,.nh-right,.drill-left,.drill-bar {flex-wrap:wrap;gap:8px}
+ .pn-head h3,.pn-head .mini,.drill-hint {white-space:normal}
+ .notif-stack {width:calc(100% - 32px);right:16px;max-width:370px}
+ .panel-noc {padding:14px}
+ .tk-line1,.dc-foot {flex-wrap:wrap}
+ .tk-title {min-width:0}
+ .panel-noc:has(table) {overflow-x:auto}
+ .feed-info {font-size:12px}
+}
+
+/* 监控总览与详细模式共用同一组数据、拓扑与图表 */
+.nh-btn.mode-switch {background:#1b37ff;color:white;border-color:#1b37ff}
+.compact {background:#f2f4f8}
+.compact :is(.noc-grid3,.noc-foot,.bld-live-row,.duty-panel,.noc-col,.chart-duo,.alert-banner) {display:none}
+.compact .wrap-noc {max-width:none}
+.compact .noc-grid,.compact .noc-grid2 {display:contents}
+.compact .drill-bar {position:absolute;top:65px;right:2vw;max-width:92vw;z-index:42;background:white;box-shadow:0 12px 40px #10182022}
+.pulse {background:white;min-width:0;border:1px solid #dcdde2;padding:14px 18px;display:flex;flex-direction:column;gap:10px;border-top:2px solid #101010}
+.pulse-head,.pulse-ticket,.pulse-building {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 6px}
+.pulse-head h3 {font-size:16px;margin:0}
+.pulse-head button {background:none;border:0;color:#1b37ff}
+.pulse-building {text-align:left;border:1px solid #dfe4e3;border-left:3px solid var(--tone);padding:10px 12px;background:white;--tone:#16704d}
+.pulse-building.warn {--tone:#995000}
+.pulse-building.down {--tone:#bd2424;background:#fff4f1}
+.pulse-building[aria-pressed=true],.pulse-building:hover {background:#eef2ff;outline:1px solid #1b37ff}
+.pulse-building strong {font-size:16px}
+.pulse-building b {color:var(--tone);text-align:right}
+.pulse-building span, .pulse-ticket small,.pulse-duty {font-size:12px;color:#53586a}
+.pulse-building small {grid-column:1/-1;color:#8c4800;font-size:13px}
+.pulse-list {flex:1;min-height:0;overflow-y:auto}
+.pulse-ticket {padding:9px 0;border-top:1px solid #e5e6eb;font-size:13px}
+.pulse-ticket small {grid-column:1/-1}
+.pulse-ticket i {background:#bb2424;font-style:normal;color:white;padding:1px 5px;margin-right:6px}
+.pulse-ticket b {color:#1b37ff}
+.pulse-duty {border-top:1px solid #dfe3e6;padding-top:8px}
+@media (min-width:1100px) and (min-height:700px) {
+ .compact {display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh}
+ .compact .wrap-noc {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(320px,29%);grid-template-rows:auto auto minmax(0,1fr) clamp(190px,26vh,340px);gap:clamp(9px,1.25vh,18px);padding:10px 1.6vw 16px}
+ .compact .feed-info,.compact .kpi-row {grid-column:1/-1;margin:0}
+ .compact .kpi-row {grid-template-columns:repeat(6,1fr);background:white;border-top-color:#1b37ff}
+ .compact .kpi {padding:1.2vh 18px}
+ .compact .k-label {margin-top:4px;font:500 13px var(--sans);color:#565c66}
+ .compact .k-num {font-size:clamp(24px,3.4vh,42px)}
+ .compact .pulse {grid-area:3/3/5/4;min-height:0}
+ .compact .topo-panel {grid-area:3/1/4/3}
+ .compact .noc-grid>.panel-noc {grid-area:4/2/5/3}
+ .compact .noc-grid2>.panel-noc:last-child {grid-area:4/1/5/2}
+ .compact .panel-noc {padding:10px 16px;display:flex;flex-direction:column;min-height:0}
+ .compact .pn-head {padding-bottom:6px;margin-bottom:6px}
+ .compact :is(.topo-svg,.chart-t,.chart-trend,.trend-empty) {flex:1 1 0;min-height:0;height:0}
+ .compact .topo-svg {border:0}
+ .compact .mini {color:#5c616a;font-size:12px}
+ .compact .nh-sub {font-size:12px}
+}
+@media (max-width:1099px), (max-height:699px) {
+ .compact :is(.noc-grid,.noc-grid2,.kpi-row) {display:none}
+ .compact .wrap-noc {padding:12px 14px 24px}
+ .compact .drill-bar {position:static;box-shadow:none;max-width:none}
+ .compact .pulse {padding:14px}
+ .compact .nh-sub,.compact .nh-date {display:none}
+ .compact .nh-right {gap:6px}
+ .compact .nh-btn {padding:7px 8px;font-size:12px}
+ .compact .noc-header {padding:12px 14px;gap:10px}
+ .compact .nh-right a {display:none}
+ .compact .nh-clock {font-size:16px}
+ .compact .nh-live {font-size:11px}
+ .compact .wide-switch {display:none}
+ .compact .pulse-building {padding:13px 10px}
+ .compact .pulse-building strong {font-size:15px}
+ .compact .pulse-list {overflow:visible}
+ .compact .pulse-ticket {font-size:14px}
+ .compact .feed-info {font-size:12px}
+ .compact .nh-left {width:100%}
+ .compact .nh-title {font-size:17px}
+}
+@media (max-width:720px) { .wide-switch {display:none} }
+
+.compact .wrap-noc {width:100%;margin:0 auto}
+.compact .pulse-list {scrollbar-width:thin}
+.compact .pulse-list>strong {display:block;margin-bottom:6px}
+.compact .pulse-ticket small {font-family:Consolas,monospace}
+.compact .pulse-building span:last-of-type {text-align:right}
+.compact .pulse-building[aria-pressed=true] {color:#14267a}
+.compact .nh-btn.mode-switch:hover {color:#fff;background:#14267a}
+@media(min-width:1100px) and (min-height:700px){
+ .compact .pulse-ticket {padding:clamp(7px,1.25vh,16px) 0;font-size:clamp(13px,.96vw,17px)}
+ .compact .pulse {gap:clamp(10px,1.6vh,18px)}
+ .compact .pulse-building {padding:clamp(10px,1.65vh,20px) 12px}
+ .compact .pulse-building span,.compact .pulse-duty {font-size:clamp(12px,.86vw,15px)}
+ .compact .topo-svg text {font-size:13px}
+}
+@media(max-width:1099px),(max-height:699px){
+ .compact .nh-left .mobile-home {margin-left:auto;font-size:13px;color:#1b37ff}
+ .compact .nh-right {width:100%;justify-content:space-between}
+}
+@media(min-width:1100px) and (min-height:700px){.mobile-home{display:none}}
+#app>div:not(.compact) .mobile-home {display:none}

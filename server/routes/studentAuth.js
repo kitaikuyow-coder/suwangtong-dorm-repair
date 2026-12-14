@@ -176,7 +176,7 @@ module.exports = function register(router, ctx) {
     const pass = stu && stu.passwordHash === sha256((stu.salt || '') + password);
     if (!stu || !pass) {
       c.recordLoginFail(key);
-      return json(c.res, 401, { ok: false, error: '学号或密码错误（演示账号：225609327 / 123456）' });
+      return json(c.res, 401, { ok: false, error: '学号或密码错误' });
     }
     c.clearLoginFails(key);
     const token = c.issueStudentToken(stu);
@@ -194,6 +194,10 @@ module.exports = function register(router, ctx) {
 
   /* ---- 4. 发送模拟短信验证码（需先通过前端校园拼图人机验证 + 服务端挑战令牌核验） ---- */
   router.post('/api/student/sms/send', (c) => {
+    // 当前尚未接入短信提供商，验证码回显只允许在隔离的本机演示进程使用。
+    if (process.env.SWT_MODE !== 'demo') {
+      return json(c.res, 503, { ok: false, error: '短信服务未接入，请用学号登录或联系网络中心。' });
+    }
     const b = c.body || {};
     const phone = String(b.phone || '').trim();
     const scene = ['login', 'reset', 'register'].includes(b.scene) ? b.scene : 'login';
@@ -394,3 +398,5 @@ module.exports = function register(router, ctx) {
     return json(c.res, 200, { ok: true, data: { studentId: stu.studentId, name: stu.name } });
   });
 };
+
+module.exports.publicStudent=publicStudent;
