@@ -286,17 +286,17 @@
         </mxCell>
 
         <!-- Relationships -->
-        <!-- students 1 -- N tickets -->
+        <!-- students 1:N tickets -->
         <mxCell id="rel_s_t" value="1 : N（提交报修）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#1D4ED8;endArrow=ERmany;startArrow=ERone;fontSize=11;fontColor=#1E3A8A;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_students" target="tbl_tickets">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <!-- buildings 1 -- N tickets -->
+        <!-- buildings 1:N tickets -->
         <mxCell id="rel_b_t" value="1 : N（所属楼栋）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#1D4ED8;endArrow=ERmany;startArrow=ERone;fontSize=11;fontColor=#1E3A8A;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_buildings" target="tbl_tickets">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <!-- buildings 1 -- N students -->
+        <!-- buildings 1:N students -->
         <mxCell id="rel_b_s" value="1 : N（居住楼栋）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.5;strokeColor=#64748B;dashed=1;endArrow=ERmany;startArrow=ERone;fontSize=11;fontColor=#475569;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_buildings" target="tbl_students">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
@@ -306,17 +306,17 @@
           </mxGeometry>
         </mxCell>
 
-        <!-- users 1 -- N tickets -->
+        <!-- users 1:N tickets -->
         <mxCell id="rel_u_t" value="1 : N（指派维修）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#1D4ED8;endArrow=ERmany;startArrow=ERone;fontSize=11;fontColor=#1E3A8A;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_users" target="tbl_tickets">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <!-- users 1 -- N audit_logs -->
+        <!-- users 1:N audit_logs -->
         <mxCell id="rel_u_au" value="1 : N（操作审计）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.5;strokeColor=#D97706;endArrow=ERmany;startArrow=ERone;fontSize=11;fontColor=#92400E;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_users" target="tbl_audit">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <!-- users 1 -- N announcements -->
+        <!-- users 1:N announcements -->
         <mxCell id="rel_u_an" value="1 : N（发布公告）" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1.5;strokeColor=#4338CA;dashed=1;endArrow=ERmany;startArrow=ERone;fontSize=11;fontColor=#312E81;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_users" target="tbl_announcements">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
