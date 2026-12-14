@@ -383,3 +383,35 @@ body.admin-body::before { display: none; }
 @media(max-width:520px){.store-status .scenario-btn {width:100%}.login-tools .demo-grp button {font-size:12px;padding:8px 1px}}
 
 .login-tools:has(.demo-grp){display:grid;grid-template-columns:1fr;gap:16px}.login-tools .demo-grp + a{justify-self:center;white-space:nowrap}.store-status{align-items:center}
+
+/* V3 / 工作台 */
+.pulse{margin:18px 0 24px}
+.pulse .ov-grid{background:#f4f7fc;border:1px solid #dce3ee;gap:1px;background-color:#dce3ee}
+.pulse .ov-card{display:flex;flex-direction:column-reverse;justify-content:end;gap:8px;background:#f5f8fc;padding:16px;border:0}
+.pulse .ov-label{margin:0;color:#455570;font-size:13px;letter-spacing:0}
+.pulse .ov-num{font-size:clamp(24px,2vw,32px);font-variant-numeric:tabular-nums}
+.pulse .metric-note{margin:9px 0 0;line-height:1.65}
+.tasks-none button{background:none;color:var(--blue);font-weight:bold;padding:10px}
+.tasks .task-row:hover,.tasks .task-row:focus-within{background:#f5f8ff}
+@media(min-width:1101px){
+.tasks .task-row{padding:13px 14px}
+.tasks .tasks-tabs button{border-color:transparent;background:#f1f4f9;color:#35425a}
+.tasks .tasks-tabs button[aria-pressed=true]{color:white;background:var(--blue)}
+.tasks .tasks-tabs button:hover{border-color:var(--blue)}
+.tasks-tabs b{display:inline-block;padding:0 6px;background:#ffffff30;font-variant-numeric:tabular-nums}
+}
+@media(min-width:1700px){.admin-shell .admin-main{width:100%;max-width:1600px;margin-inline:auto}}
+@media(max-width:600px){.pulse .ov-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pulse .ov-card{padding:11px 6px}.pulse .ov-label{font-size:12px}.pulse .ov-num{font-size:21px}.pulse .ov-num small{font-size:11px}.pulse .metric-note{font-size:12px}}
+
+.repair-sheet{display:none}
+.sheet-btn{background:#eef3ff;color:var(--blue);font-size:14px;padding:10px 14px;margin:10px 0}
+@media print {
+  html:has(.repair-sheet),body.admin-body:has(.repair-sheet),.admin-body #app:has(.repair-sheet){height:auto!important;overflow:visible!important;display:block!important;background:white!important}
+  .admin-body #app:has(.repair-sheet)>:not(.repair-sheet),body:has(.repair-sheet)::before,body:has(.repair-sheet)::after{display:none!important}
+  .repair-sheet{display:block;color:#111;font:11pt/1.8 sans-serif}
+  .repair-sheet h1{font-size:22pt;margin:5mm 0}
+  .repair-sheet table{width:100%;border-collapse:collapse;margin:7mm 0}
+  .repair-sheet th,.repair-sheet td{padding:3mm;text-align:left;border-bottom:1px solid #bbb}
+  .repair-sheet tr{break-inside:avoid}
+  .repair-sheet header,.repair-sheet footer{color:#444;font-size:10pt;border-bottom:1pt solid #333;padding:3mm 0}
+}

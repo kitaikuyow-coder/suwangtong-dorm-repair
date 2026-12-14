@@ -7,7 +7,7 @@
   <meta name="description" content="宿舍WiFi、网线故障在线报修，工单流转、网管处理、回访评价全程可溯。">
   <link rel="icon" href="/assets/img/site/favicon.ico">
   <link rel="apple-touch-icon" href="/assets/img/site/favicon-64.png">
-  <link rel="stylesheet" href="/assets/css/main.css?v=fill-01">
+  <link rel="stylesheet" href="/assets/css/main.css?v=v3-02">
 </head>
 <body>
 <div id="app" class="student-site" v-cloak>
@@ -170,18 +170,28 @@
         <span class="mine-who">当前已自动关联实名学号 <b>{{ student.studentId }}</b>（{{ student.name }}）名下工单</span>
         <button class="btn btn-ghost btn-sm" :disabled="myLoading" @click="loadMine">{{ myLoading ? '刷新中…' : '刷新工单' }}</button>
       </div>
-      <div class="query-bar reveal" v-else>
-        <span class="mine-who">请先登录学生实名账号以查看名下工单与时间线。</span>
-        <button class="btn btn-sm" type="button" @click="openAuth('pwd', '学生您好，查看我的工单请先登录/注册')">前往{{ summary.demoMode===false ? '学号登录' : '登录 / 注册' }}</button>
+      <div class="mine-start" v-else>
+        <div><h3>已有报修记录？</h3><p>用报修时的学号登录，查看派单和维修进度。</p>
+          <button class="btn" type="button" @click="openAuth('pwd','登录后查看我的工单')">学号登录 →</button></div>
+        <div><h3>第一次报修？</h3><p>准备好楼栋、房间号和故障描述，提交后在这里跟进。</p>
+          <button class="btn btn-ghost" type="button" @click="go('report')">在线报修 →</button></div>
       </div>
-      <div class="ticket-list reveal" v-if="myList.length">
-        <div class="ticket-card" v-for="t in myList" :key="t.id">
-          <div class="tc-head" @click="toggleExpand(t.id)">
+      <div class="ticket-list" v-if="student && myList.length">
+        <div class="mine-tools">
+          <div role="group" aria-label="工单状态">
+            <button type="button" v-for="tab in mineTabs" :key="tab.id" :aria-pressed="mineFilter===tab.id" @click="mineFilter=tab.id">{{tab.label}} <b>{{tab.count}}</b></button>
+          </div>
+          <input type="search" v-model="mineTerm" placeholder="搜索工单号、标题或房间号" aria-label="搜索工单号、标题或房间号" maxlength="80">
+        </div>
+        <p class="mine-none" role="status" v-if="!mineRows.length">没有匹配的工单。<button type="button" @click="clearMineFilter">清除筛选</button></p>
+        <div class="ticket-card" v-for="t in mineRows" :key="t.id">
+          <div class="tc-head" role="button" tabindex="0" :aria-expanded="expandedId===t.id" @keydown.enter.prevent="toggleExpand(t.id)" @keydown.space.prevent="toggleExpand(t.id)" @click="toggleExpand(t.id)">
             <span class="tc-no">{{ t.no }}</span>
             <span class="tc-title">{{ t.title }}</span>
             <span class="pri-urgent" v-if="t.priority==='urgent'">紧急</span>
             <span class="st" :class="statusClass(t.status)">{{ statusName(t.status) }}</span>
             <span class="tc-meta">{{ t.building }} {{ t.room }} · {{ fmtTime(t.createdAt) }}</span>
+            <span class="mine-next" :class="{confirm:t.status==='resolved'}">{{expandedId===t.id ? '收起详情 ↑' : nextAction(t)+' ↓'}}</span>
           </div>
           <div class="tc-body" v-if="expandedId===t.id">
             <p class="tc-desc">{{ t.desc }}</p>
@@ -222,7 +232,10 @@
           </div>
         </div>
       </div>
-      <div class="empty-tip reveal" v-else-if="mySearched">当前实名账号名下暂无报修工单，如有宿舍网络问题可前往「在线报修」提交。</div>
+      <div class="mine-start" v-else-if="student && mySearched">
+        <div><h3>还没有报修记录</h3><p>提交第一张工单后，维修进度会显示在这里。</p><button class="btn" @click="go('report')">在线报修 →</button></div>
+        <div><h3>想先自己排查？</h3><p>查看 WiFi、网线和认证问题的排查步骤。</p><button class="btn btn-ghost" @click="go('guides')">自助排查 →</button></div>
+      </div>
     </div>
   </section>
 
@@ -866,7 +879,7 @@
 
 </div>
 
-<script src="/assets/vendor/vue.global.prod.js?v=fill-01"></script>
-<script src="/assets/js/portal.js?v=fill-01"></script>
+<script src="/assets/vendor/vue.global.prod.js?v=v3-02"></script>
+<script src="/assets/js/portal.js?v=v3-02"></script>
 </body>
 </html>

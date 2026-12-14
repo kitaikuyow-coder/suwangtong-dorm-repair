@@ -6,9 +6,9 @@
   <title>宿网通 · 运维管理与值班老师工作台</title>
   <link rel="icon" href="/assets/img/site/favicon.ico">
   <link rel="apple-touch-icon" href="/assets/img/site/favicon-64.png">
-  <link rel="stylesheet" href="/assets/css/main.css?v=fill-01">
-  <link rel="stylesheet" href="/assets/css/admin.css?v=fill-01">
-  <script src="/assets/vendor/vue.global.prod.js?v=fill-01"></script>
+  <link rel="stylesheet" href="/assets/css/main.css?v=v3-02">
+  <link rel="stylesheet" href="/assets/css/admin.css?v=v3-02">
+  <script src="/assets/vendor/vue.global.prod.js?v=v3-02"></script>
 </head>
 <body class="admin-body">
 <div id="app" v-cloak>
@@ -80,6 +80,17 @@
         <button v-if="localDemo && user.role==='admin'" class="scenario-btn" :disabled="replaying" @click="replayCluster">{{ replaying ? '正在加载…' : '重演女生楼集中报修' }}</button>
         <span v-if="storage.sync.lastRecovery">最近恢复 {{ new Date(storage.sync.lastRecovery).toLocaleTimeString('zh-CN') }}</span>
       </div>
+      <section class="pulse" aria-label="工单概况" v-if="section==='overview' && user.role==='admin'">
+        <div class="ov-grid">
+          <div class="ov-card"><div class="ov-num">{{ ov.total }}</div><div class="ov-label">累计工单</div></div>
+          <div class="ov-card"><div class="ov-num" :style="ov.open > 0 ? { color: 'var(--amber)' } : {}">{{ ov.open }}</div><div class="ov-label">维修在办</div></div>
+          <div class="ov-card"><div class="ov-num">{{ ov.todayNew }}</div><div class="ov-label">今日新增</div></div>
+          <div class="ov-card"><div class="ov-num" style="color:var(--green)">{{ ov.resolvedRate }}<small>%</small></div><div class="ov-label">确认修复率</div></div>
+          <div class="ov-card"><div class="ov-num">{{ ov.ratingCount ? ov.satisfaction : "—" }}<small>分</small></div><div class="ov-label">学生满意度</div></div>
+          <div class="ov-card"><div class="ov-num">{{ ov.avgResponseMin }}<small>min</small></div><div class="ov-label">平均响应</div></div>
+        </div>
+        <p class="metric-note">已确认修复 {{ ov.confirmed }} / 有效工单 {{ ov.valid }} · 待确认不计入修复，已排除重复、无效及撤销 {{ ov.excluded }} 单。学生满意度只统计本人评价。</p>
+      </section>
       <section class="tasks" v-if="section==='overview' || section==='workbench'">
         <div class="tasks-head"><h3>优先处理</h3>
           <span role="status">{{ queueError || (updated ? updated+' 更新' : '加载中…') }}</span>
@@ -103,7 +114,7 @@
           <button class="btn btn-sm" v-if="section==='workbench' && t.status==='pending'" @click="claimTicket(t)">接单</button>
           <button v-else class="btn btn-sm btn-ghost" @click="openDetail(t.id)">{{ t.status==='resolved'?'回访':t.status==='pending'?'派单':'处理' }}</button>
         </article>
-        <p v-if="!visibleTasks.length && updated && !queueError" class="tasks-none">当前没有此类待办</p>
+        <p v-if="!visibleTasks.length && updated && !queueError" class="tasks-none">{{ queueFilter==="all" ? "待办已清空，新的报修将在这里显示。" : "当前筛选下没有待办。" }} <button v-if="queueFilter!=='all'" @click="chooseTab('all')">查看全部待办 →</button></p>
         <div class="pager" v-if="filtered.length>6">
           <button class="btn btn-ghost btn-sm" :disabled="queuePage===1" @click="queuePage--">上一页</button>
           {{ queuePage }} / {{ Math.ceil(filtered.length/6) }}
@@ -169,15 +180,7 @@
 
       <!-- ── 数据总览 ── -->
       <template v-if="section === 'overview' && user.role === 'admin'">
-        <div class="ov-grid">
-          <div class="ov-card"><div class="ov-num">{{ ov.total }}</div><div class="ov-label">累计工单</div></div>
-          <div class="ov-card"><div class="ov-num" :style="ov.open > 0 ? { color: 'var(--amber)' } : {}">{{ ov.open }}</div><div class="ov-label">维修在办</div></div>
-          <div class="ov-card"><div class="ov-num">{{ ov.todayNew }}</div><div class="ov-label">今日新增</div></div>
-          <div class="ov-card"><div class="ov-num" style="color:var(--green)">{{ ov.resolvedRate }}<small>%</small></div><div class="ov-label">确认修复率</div></div>
-          <div class="ov-card"><div class="ov-num">{{ ov.ratingCount ? ov.satisfaction : "—" }}<small>分</small></div><div class="ov-label">学生满意度</div></div>
-          <div class="ov-card"><div class="ov-num">{{ ov.avgResponseMin }}<small>min</small></div><div class="ov-label">平均响应</div></div>
-        </div>
-        <p class="metric-note">已确认修复 {{ ov.confirmed }} / 有效工单 {{ ov.valid }} · 待确认不计入修复，已排除重复、无效及撤销 {{ ov.excluded }} 单。学生满意度只统计本人评价。</p>
+
 
         <div class="panel">
           <h3>工单状态分布</h3>
@@ -487,11 +490,24 @@
     </main>
   </div>
 
+  <article class="repair-sheet" v-if="user && detail">
+    <header>宿网通　/　网络中心　·　本机演示</header>
+    <h1>宿舍网络维修记录</h1>
+    <p>工单号：{{detail.no}}　　状态：{{statusName(detail.status)}}</p>
+    <p>故障类型：{{faultName(detail.faultType)}}　　返工次数：{{detail.service?.count || 0}}</p>
+    <p>报修时间：{{fmtTime(detail.createdAt)}}</p>
+    <table><thead><tr><th>时间</th><th>处理节点</th></tr></thead>
+      <tbody><tr v-for="(l,i) in detail.logs" :key="i"><td>{{fmtTime(l.ts)}}</td><td>{{l.action}}</td></tr></tbody>
+    </table>
+    <p v-for="(f,i) in detail.followUps" :key="i">{{f.channel==='student'?'学生评价':'工作人员代访'}}：{{f.rating}} / 5　{{fmtTime(f.ts)}}</p>
+    <footer>仅记录工单流转，不含联系方式、宿舍位置及备注。</footer>
+  </article>
   <!-- ═══════════ 工单详情 / 处理弹窗 ═══════════ -->
   <div class="overlay" v-if="detail" @click.self="closeDetail">
     <div class="modal wide">
       <button class="modal-close" @click="closeDetail">✕</button>
       <h3>{{ detail.title }}</h3>
+      <button class="sheet-btn" type="button" @click="printRecord">打印维修记录 / 保存 PDF</button>
       <div class="m-meta">
         {{ detail.no }} ·
         <span class="st" :class="statusClass(detail.status)">{{ statusName(detail.status) }}</span>
@@ -601,6 +617,6 @@
   <div class="toast" :class="[toastType, { show: toastShow }]">{{ toastMsg }}</div>
 </div>
 
-<script src="/assets/js/admin.js?v=fill-01"></script>
+<script src="/assets/js/admin.js?v=v3-02"></script>
 </body>
 </html>

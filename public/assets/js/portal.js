@@ -132,9 +132,6 @@ createApp({
         window.dispatchEvent(new Event('resize'));
       });
       if (id === 'mytickets' && student.value) loadMine();
-      if (id === 'mytickets' && !student.value && !getStuToken()) {
-        openAuth('pwd', '查看我的工单，请先登录或注册');
-      }
     }
     const readRoute = () => go(location.hash.slice(1), false);
     const fmtTime = ts => String(ts || '').replace('T', ' ').slice(0, 16);
@@ -538,7 +535,7 @@ createApp({
       if (previous && previous !== report.buildingId) draftInfo.value = '已按学籍切换楼栋，请重新核对房间号及故障描述。';
     }
     function clearPrivateView() {
-      myList.value = []; mySearched.value = false; expandedId.value = null; queryPhone.value = '';
+      clearMineFilter(); myList.value = []; mySearched.value = false; expandedId.value = null; queryPhone.value = '';
       Object.assign(rating,{stars:0,comment:'',result:''});
       Object.assign(auth, freshAuth());
       Object.values(cdTimers).forEach(clearInterval);
@@ -564,11 +561,29 @@ createApp({
       } catch (e) { showToast(e.message, 'err'); }
       submitting.value = false;
     }
-    function goMineAfterReport() { go('mytickets'); }
+    function goMineAfterReport() { clearMineFilter(); go('mytickets'); }
 
     /* ---------- 我的工单 ---------- */
     const queryPhone = ref(''), myLoading = ref(false), myList = ref([]), mySearched = ref(false), expandedId = ref(null);
     const rating = reactive({ result:'', stars: 0, comment: '' }), followupBusy = ref(false);
+    const mineFilter=ref('all'), mineTerm=ref('');
+    const mineGroup=t=>t.status==='closed'?'done':t.status==='resolved'?'confirm':'open';
+    const mineTabs=computed(()=>Object.entries({all:'全部',open:'在办',confirm:'待确认',done:'已关闭'}).map(([id,label])=>({
+      id,label,count:myList.value.filter(t=>id==='all'||mineGroup(t)===id).length
+    })));
+    const mineRows=computed(()=>{
+      const term=mineTerm.value.trim().toLowerCase();
+      return myList.value.filter(t=>(mineFilter.value==='all'||mineGroup(t)===mineFilter.value)
+        && [t.no,t.title,t.room].some(s=>String(s??'').toLowerCase().includes(term)));
+    });
+    function clearMineFilter(){mineFilter.value='all';mineTerm.value=''}
+    function nextAction(t){
+      if(t.status==='resolved')return '请测试网络，确认修复或申请返工';
+      if(t.status==='closed')return '查看处理记录';
+      if(t.status==='pending')return '等待网络中心派单';
+      if(t.status==='assigned')return '已派单，请留意维修人员联系';
+      return t.service?.count?'正在返工，查看最新进度':'查看维修进度';
+    }
     async function loadMine() {
       if (!student.value) return;
       myLoading.value = true;
@@ -592,7 +607,10 @@ createApp({
         const res = await request('/api/tickets/' + t.id + '/followup', { method: 'POST', body: JSON.stringify({result, revision:t.service.revision, rating:rating.stars, comment:rating.comment}) });
         if (token !== getStuToken()) { followupBusy.value = false; return; }
         const i = myList.value.findIndex(x => x.id === t.id);
-        if (i >= 0) myList.value[i] = res.data;
+        if (i >= 0) {
+          myList.value[i] = res.data;
+          if(expandedId.value===t.id && mineFilter.value==='confirm')mineFilter.value=mineGroup(res.data);
+        }
         showToast(result === 'rework' ? '已退回维修，请留意工单进度' : '已确认修复并归档', 'ok');
       } catch (e) { showToast(e.message, 'err'); }
       followupBusy.value = false;
@@ -1235,7 +1253,7 @@ createApp({
       fillDemoPwd, doStudentLoginPwd, triggerSms, doStudentLoginSms, doRegStep1, doRegFinish, doResetStep1, doResetFinish,
       refreshCaptcha, onCapDown, onCapMove, onCapUp,
       draftInfo, faultTypes, buildings, mapBuildings: buildings, bldCount, report, submitting, reportDone, submitReport, resetReport, goMineAfterReport,
-      queryPhone, myLoading, myList, mySearched, expandedId, loadMine, useDemoPhone, toggleExpand, rating, setStars, followupBusy, submitFollowup,
+      mineFilter, mineTerm, mineTabs, mineRows, clearMineFilter, nextAction, queryPhone, myLoading, myList, mySearched, expandedId, loadMine, useDemoPhone, toggleExpand, rating, setStars, followupBusy, submitFollowup,
       reportCluster, selBuilding, map3dMode, setMap3dView, selectBuilding, selectCenter, liveVal, oneClickReport,
       guideList, learningCount, guide, openGuide, closeGuide, isGuideDone, optClass, chooseAnswer, quizAnsweredAll, quizPassed, resetQuiz,
       diagTypes, diagType, diagSymptom, diagRunning, diagResult, diagConsole, runDiagnose,

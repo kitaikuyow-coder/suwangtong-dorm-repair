@@ -1773,3 +1773,34 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .auth-modal .fill-student {color:#163bd9;background:#eff3ff;border:1px solid #c7d5ff;font:600 13px/1.35 var(--sans);cursor:pointer;padding:7px 12px;margin-bottom:5px}
 .auth-modal .fill-student:hover {background:#dfe8ff}
 .auth-modal .pwd-head:has(.fill-student){align-items:center;justify-content:space-between;display:flex}
+
+.mine-start{display:grid;grid-template-columns:1fr 1fr;border:1px solid #dae1ed;margin-top:24px}
+.mine-start>div{padding:clamp(22px,3vw,42px);display:flex;flex-direction:column;align-items:flex-start;background:white}
+.mine-start>div:first-child{background:#f2f6ff;border-top:3px solid var(--blue)}
+.mine-start h3{font-size:22px}.mine-start p{font-size:15px;color:#47566f;margin:10px 0 24px;line-height:1.8}.mine-start button{margin-top:auto}
+@media(max-width:720px){.mine-start{grid-template-columns:1fr}.mine-start h3{font-size:19px}.mine-start p{margin:6px 0 16px;font-size:14px}}
+@media(min-width:1700px){
+.student-site{--wide:min(78vw,1440px)}
+.student-site .site-header{padding-inline:calc((100% - var(--wide))/2)}
+.student-site :is(.start-grid,.home-tools,.subnav,.footer-grid,.footer-bottom){width:var(--wide)}
+.student-site .wrap{max-width:calc(var(--wide) + 120px)}
+}
+
+.mine-tools,.mine-tools>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mine-tools{justify-content:space-between;padding:18px 0;border-bottom:1px solid #dae1ed}
+.mine-tools button,.mine-tools input,.mine-none button{font:inherit;font-size:14px;border:1px solid #d6ddea;background:white;color:#30405b;padding:10px 15px;min-height:42px}
+.mine-tools input{width:290px;max-width:100%}
+.mine-tools button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:white}
+.mine-tools button:hover,.mine-none button:hover{border-color:var(--blue)}
+.mine-none{padding:32px 0;text-align:center}.mine-none button{color:var(--blue)}
+.mine-next{margin-left:auto;color:#475975;font-size:13px}.mine-next.confirm,.tc-head:hover .mine-next{color:var(--blue);font-weight:bold}
+#mytickets .tc-head{overflow-wrap:anywhere;padding-block:22px}
+#mytickets .tc-meta{color:#536078}
+@media(max-width:760px){
+.mine-tools>div{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.mine-tools button{padding:8px 0;font-size:13px}.mine-tools input{width:100%;font-size:16px}
+#mytickets .tc-title{flex:1 0 100%;order:1}
+#mytickets .tc-head .st{margin-left:auto}
+#mytickets .tc-head .tc-meta{order:2;width:100%}
+.mine-next{order:3;margin:0;color:var(--blue)}
+}

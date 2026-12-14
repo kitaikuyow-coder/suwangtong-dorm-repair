@@ -1,4 +1,6 @@
 'use strict';
+// Local V3 only. Never inherit a production storage mode or port.
+Object.assign(process.env, {SWT_MODE:'demo', SWT_SHOWCASE:'1', SWT_PREVIEW:'1', DB_MODE:'json', PORT:'8096'});
 /**
  * 宿网通 · 校园宿舍网络故障报修工单系统 —— 服务入口
  * 架构：零依赖 Node 内置 http 服务 = 静态托管 + JSON API + 全局 WAF + 审计中间件
@@ -384,19 +386,7 @@ function announce() {
   if (process.env.OPEN_BROWSER) openBrowser(`http://127.0.0.1:${PORT}/`);
 }
 
-// 端口被占用时自动顺延（最多 +30），避免双击启动因 8080 被占而崩溃
-let portTries = 0;
-server.on('error', (err) => {
-  if (err.code === 'EADDRINUSE' && portTries < 30) {
-    portTries += 1;
-    console.log(`[server] 端口 ${PORT} 被占用，尝试 ${PORT + 1} …`);
-    PORT += 1;
-    setTimeout(() => server.listen(PORT, bindHost, announce), 120);
-  } else {
-    console.error('[server] 启动失败：', err.message);
-    process.exit(1);
-  }
-});
+server.on('error', err => {console.error('版本3预览启动失败：',err.message);process.exit(1)});
 
 (async () => {
   await db.connectMysql();

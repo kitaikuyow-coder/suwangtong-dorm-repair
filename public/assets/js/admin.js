@@ -392,7 +392,7 @@ createApp({
       ov, statusDist, health, ovEvents,
       faultTypes, statuses, buildings, technicians,
       tkFilters, tkList, tkTotal, tkPage, tkPageSize, loadTickets, resetFilters,
-      detail, act, openDetail, closeDetail, setMode, setStars, doAssign, doProgress, doResolve, doClose, doFollowup,
+      printRecord:()=>window.print(), detail, act, openDetail, closeDetail, setMode, setStars, doAssign, doProgress, doResolve, doClose, doFollowup,
       fuPending, fuRecords,
       announcements, annForm, annPosting, postAnnouncement, delAnnouncement, delConfirmId,
       stuFilters, stuList, stuMeta, loadStudents, resetStudentPwd,
